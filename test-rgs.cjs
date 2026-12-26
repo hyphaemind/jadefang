@@ -277,3 +277,43 @@ test('supports alphanumeric 6-char tokens and rejects safe-integer overflow bet 
  const badIo=exchange(json({...auth,config:{...config,betLevels:[1000000,10000000000000],maxBet:10000000000000}}));
  await assert.rejects(new JadeRgs(launch,badIo.fetch).init(),{code:'INVALID_RESPONSE'});
 });
+
+test('a lost checkpoint reply is repeated with the same position, never with a new play or settlement',async()=>{
+ const drop=()=>{throw Error('offline')};
+ const io=exchange(json(auth),json({balance:afterPlay,round:liveRound()}),drop,drop,json({event:'1'}),json({balance}));
+ const c=new JadeRgs(launch,io.fetch);await c.init();await c.play(1000000);
+ await c.save(1);await c.finish();
+ assert.deepEqual(io.calls.map(x=>new URL(x.url).pathname),['/wallet/authenticate','/wallet/play','/bet/event','/bet/event','/bet/event','/wallet/end-round']);
+ assert.deepEqual(io.calls.slice(2,5).map(x=>x.body.event),['1','1','1']);
+});
+test('three lost checkpoints or one explicit refusal stop the round for recovery',async()=>{
+ const drop=()=>{throw Error('offline')};
+ for(const [replies,code,calls] of [[[drop,drop,drop],'NETWORK',5],[[new Response('',{status:500})],'RGS_ERROR',3],[[json({error:'ERR_IS'},400)],'ERR_IS',3],[[json({event:'7'})],'INVALID_RESPONSE',3]]){
+  const io=exchange(json(auth),json({balance:afterPlay,round:liveRound()}),...replies);
+  const c=new JadeRgs(launch,io.fetch);await c.init();await c.play(1000000);
+  await assert.rejects(c.save(1),{code});
+  await assert.rejects(c.finish(),{code:'RECOVERY_REQUIRED'});
+  assert.equal(io.calls.length,calls);
+ }
+});
+test('HTTP status without a readable body maps to a safe message',async()=>{
+ for(const [status,code] of [[400,'RGS_ERROR'],[401,'ERR_IS'],[423,'ERR_MAINTENANCE'],[429,'ERR_ACT'],[500,'RGS_ERROR'],[502,'RGS_ERROR'],[503,'ERR_MAINTENANCE'],[504,'RGS_ERROR']]){
+  await assert.rejects(new JadeRgs(launch,exchange(new Response('<html>',{status})).fetch).init(),{code});
+ }
+ await assert.rejects(new JadeRgs(launch,exchange(new Response('not json',{status:200})).fetch).init(),{code:'INVALID_RESPONSE'});
+});
+test('jurisdiction flags must be booleans and an unknown flag is ignored',async()=>{
+ const with_=jurisdiction=>new JadeRgs(launch,exchange(json({...auth,config:{...config,jurisdiction}})).fetch);
+ for(const bad of [{displayRTP:'true'},{minimumRoundDuration:-1},{minimumRoundDuration:1.5},[]])await assert.rejects(with_(bad).init(),{code:'INVALID_RESPONSE'});
+ const ok=with_({displayRTP:true,futureFlag:'x'});await ok.init();
+ assert.deepEqual(ok.jurisdiction,{displayRTP:true});
+});
+test('amounts keep every non-zero micro-unit at 0, 2, 3, 4 and 6 decimals',()=>{
+ const {money}=require('./engine.js');
+ for(const [amount,code,social,text] of [
+  [1000000,'JPY',false,'¥1'],[1234500000,'JPY',false,'¥1,234.5'],[1000000,'USD',false,'$1.00'],[1,'USD',false,'$0.000001'],
+  [-100000,'EUR',false,'-€0.10'],[1500000,'KWD',false,'KD1.500'],[1000000,'XRP',false,'1.0000 XRP'],[1,'BTC',false,'0.000001 BTC'],
+  [1000000,'BTC',false,'1.000000 BTC'],[0,'XSC',true,'0.00 SC'],[Number.MAX_SAFE_INTEGER,'XGC',true,'9,007,199,254.740991 GC'],[2500000,'1INCH',false,'2.50 1INCH']
+ ])assert.equal(money(amount,code,social),text);
+ assert.throws(()=>money(.5,'USD'));assert.throws(()=>money(2**53,'USD'));
+});

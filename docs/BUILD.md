@@ -23,6 +23,8 @@ Alternatively, set `EDGE` to an absolute Chrome or Edge executable path instead 
 | `index.html` | Self-contained recorded demo. Open directly or serve from GitHub Pages. No wallet code. |
 | `dist/engine/index.html` | Static Engine client. No local rounds, wallet simulation or offline fallback. Without a launch it reports an invalid link. |
 | `docs/math-0.6.0.json` | Full weighted table, independent model, recording subset, SDK checks and file hashes. |
+| [`docs/ASSETS.md`](ASSETS.md) | Origin record of every visual asset and what the legal review still needs. |
+| [`docs/MATH-0.7.0.md`](MATH-0.7.0.md) | Unreleased study of higher maximums. Not used by any build. |
 | `operator/` | [Operator images and reproduction notes](MEDIA.md). |
 
 Tap the play amount to open the level grid, or use the adjacent arrows to move one level at a time. Neither action starts a round. Escape cancels the picker. Where enabled, the Space shortcut starts a round only on Spin or the page background. Focused controls keep their own keyboard actions. The previous result and receipt retain the original cost. Amount controls are locked during playback and absent from read-only replay. The return, maximum and demo notice are on page five of Game rules, not on the entrance screen.
@@ -57,6 +59,8 @@ On Windows use `py -3.12` and activate `.venv/Scripts/activate` in Git Bash. Do 
 - `test.cjs` reconciles each award and the end of all 4,096 demo recordings. `test-demo.cjs` checks both edges of every weighted interval and a single debit/credit cycle.
 - `test-rgs.cjs` checks the [wallet and replay adapter](RGS.md). `test-engine.cjs` intercepts every network request, including an interrupted free-spin feature, resume, two viewings of one replay and a full-table maximum outside the demo.
 - `test-browser.cjs` measures 17 emulated viewports, plus a 400 × 225 social round with fallback fonts. It checks label overflow and keeps the digits of each amount on one line. `test-motion.cjs` rotates the viewport during a hunt, checks the sound graph and mute persistence, and switches to reduced motion in flight. No test initiates a transaction on a remote wallet.
+- `test-motion.cjs` also checks the ambience states, silence when muted or hidden, and that a tap shortens the reels without changing the result.
+- `test-endurance.cjs` is a manual run, not part of CI. It plays 50 rounds under 4× CPU throttling and fails on leaked nodes, overlays, voices or more than 6 MB of heap growth. `ROUNDS` and `CPU` change the load. Frame times are printed, not asserted, because they depend on the host.
 - `test-journal.cjs` checks recorded boards, winning cells, jump targets, navigation and signed totals. `test-crest.cjs` checks the free-spin announcement, awards, locked controls and absence of celebration on net losses or break-even.
 - `check_packages.py` compares the three ZIPs to `SHA256SUMS`, then checks each member against the freshly built Engine client, math report or operator art. Run it after building. A valid checksum alone does not rule out a stale client.
 - `motion`: the crest uses the presentation clock, respects the OS motion setting and releases the overlay on interruption. Its amount is the same gross total as **Win**, not a second credit.

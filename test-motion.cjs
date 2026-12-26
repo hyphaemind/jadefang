@@ -21,6 +21,8 @@ async function play(browser){
  await p.goto(target+'?hunt=930');await p.waitForSelector('#enter');
  assert.equal(await p.evaluate(()=>peaks.length),0);
  await p.click('#enter');await p.click('#speed');
+ const sound=()=>p.evaluate(()=>LairAudio.metrics());
+ assert.deepEqual(await sound(),{voices:(await sound()).voices,bed:10,level:0},'The lair must be audible between rounds');
  const rigNodes=await p.evaluate(()=>['wyrm-neck','wyrm-head','wyrm-jaw','wyrm-eye','wyrm-gaze','wyrm-pupil','wyrm-wing','wyrm-throat-fire','muzzle','muzzle-base'].every(id=>Boolean(document.getElementById(id))));
  assert(rigNodes,'All articulated dragon rig nodes must exist');
  await p.evaluate(()=>{
@@ -32,12 +34,16 @@ async function play(browser){
  await p.waitForSelector('.strip-shell');
  assert.equal(await p.locator('#level:disabled,#higher:disabled,#lower:disabled').count(),3);
  await p.waitForSelector('.portrait[data-armor="2"]');
+ await p.waitForFunction(()=>LairAudio.metrics().level===1);
+ await p.evaluate(()=>{window.gift=[];new MutationObserver(()=>{if(document.querySelector('#remaining').classList.contains('gift'))gift.push(document.querySelector('#verdict').textContent)}).observe(document.querySelector('#verdict'),{childList:true})});
  await p.setViewportSize({width:844,height:390});
  await p.waitForSelector('#receipt:enabled, #errorBox[open]');
  assert(!await p.isVisible('#errorBox'),await p.locator('#reason').textContent());
  assert.deepEqual(await p.locator('#balance,#win').allTextContents(),['1,101.90','102.90']);
  assert.equal(await p.locator('.evo-plate.is-broken').count(),3);
  assert.equal(await p.locator('body.vault').count(),1);
+ assert.equal(await p.evaluate(()=>gift[0]),'Vault gift spin','Only the guaranteed last vault spin is announced');
+ assert.equal((await sound()).level,3);
  const {peaks,log,metrics}=await p.evaluate(()=>({peaks:window.peaks,log:window.log,metrics:Stage.debugMetrics()}));
  const count=k=>log.filter(([name])=>name===k).length;
  assert.equal(count('launch'),9);assert.equal(count('strike'),3);assert.equal(count('stop'),45);
@@ -57,6 +63,7 @@ async function play(browser){
  assert.deepEqual(resetState,{armor:'3',broken:0,vault:false},'Next round must cleanly restore armor=3 and exit Ember Vault');
  await p.waitForSelector('#receipt:enabled');
  await p.click('#sound');await p.waitForTimeout(150);
+ assert.deepEqual(await sound(),{voices:0,bed:0,level:(await sound()).level},'Mute must stop the ambience, not hide it');
  assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');
  await p.goto(target+'?hunt=8');await p.click('#enter');
  assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');
@@ -95,4 +102,25 @@ async function hunt46TwoScalesNoVault(browser){
   console.log('Hunt 46 portrait check: 2 scales broken, zero vault, forward Dragonfire OK');
  }finally{await p.close()}
 }
-(async()=>{const b=await chromium.launch({executablePath:process.env.EDGE});try{await play(b);await hunt46TwoScalesNoVault(b)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+async function hurry(browser){
+ const p=await browser.newPage({viewport:{width:1366,height:768}}),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ try{
+  const spin=async tap=>{
+   await p.goto(target+'?hunt=2');await p.click('#enter');
+   const t=await p.evaluate(()=>performance.now());
+   await p.click('#spin');await p.waitForSelector('.strip-shell');
+   if(tap)await p.mouse.click(300,300);
+   await p.waitForSelector('#receipt:enabled');
+   assert.deepEqual(await p.locator('#balance,#win').allTextContents(),['999.00','0.00']);
+   return await p.evaluate(()=>performance.now())-t;
+  };
+  const natural=await spin(false),fast=await spin(true);
+  assert(fast<natural-250,`A tap must shorten the drop: ${natural} / ${fast}`);
+  await p.evaluate(()=>{Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});
+  assert.equal(await p.evaluate(()=>LairAudio.metrics().bed),0,'A hidden page must be silent');
+  assert.deepEqual(errors,[]);
+  console.log('Reel hurry and hidden silence OK',{natural:Math.round(natural),hurried:Math.round(fast)});
+ }finally{await p.close()}
+}
+(async()=>{const b=await chromium.launch({executablePath:process.env.EDGE});try{await play(b);await hunt46TwoScalesNoVault(b);await hurry(b)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

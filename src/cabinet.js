@@ -97,6 +97,8 @@
     if(last){paint(last.board);highlight(last.result);}
     Evolution.setVault(!state.armor);Evolution.setArmor(state.armor);
     display(state.armor,state.free,state.marks);
+    $('remaining').classList.remove('gift');
+    LairAudio.scene(3-state.armor,state.free>0);
   }
   function highlight(res){
     for(const h of res.hits)for(let c=0;c<h.n;c++)reels[c].children[h.row].classList.add('hit');
@@ -107,6 +109,7 @@
     const draw=()=>pool[Math.floor(Math.random()*pool.length)];
     const multiple=fast?2.6:1;
     LairAudio.play('launch');
+    Stage.rolling(true);
     await Promise.all(reels.map(async(col,c)=>{
       if(!Stage.quiet()&&!document.hidden){
         await wait(c*45/multiple);
@@ -116,7 +119,8 @@
           const shell=document.createElement('div'),film=document.createElement('div');shell.className='strip-shell';shell.setAttribute('aria-hidden','true');film.className='film';shell.append(film);
           film.innerHTML=ids.map(k=>`<div class="film-cell" style="height:${step}px">${glyph(k)}</div>`).join('');col.classList.remove('lock');col.append(shell);
           const move=y=>`translate3d(0,${y}px,0)`;
-          const a=film.animate([{transform:move(-distance),offset:0},{transform:move(-distance-10),offset:.09,easing:'cubic-bezier(.4,0,.76,.56)'},{transform:move(-step*2.9),offset:.66,easing:'cubic-bezier(.12,.6,.32,1)'},{transform:move(7),offset:.91,easing:'cubic-bezier(.22,.9,.36,1)'},{transform:move(-1.5),offset:.96},{transform:move(0)}],{duration:(670+c*125)/multiple,fill:'both'});
+          const a=film.animate([{transform:move(-distance),offset:0},{transform:move(-distance-10),offset:.09,easing:'cubic-bezier(.4,0,.76,.56)'},{transform:move(-step*2.9),offset:.66,easing:'cubic-bezier(.12,.6,.32,1)'},{transform:move(7),offset:.91,easing:'cubic-bezier(.22,.9,.36,1)'},{transform:move(-1.5),offset:.96},{transform:move(0)}],{duration:(610+c*105)/multiple,fill:'both'});
+          Stage.addFilm(a);
           await a.finished.catch(()=>{});shell.remove();
         }
       }
@@ -124,6 +128,7 @@
       Stage.watchReel?.(col,c);
       if(!Stage.quiet()&&!document.hidden)LairAudio.play('stop',c);
     }));
+    Stage.rolling(false);
     highlight(res);
     Stage.focusBoard?.(document.querySelectorAll('.cell.hit,.cell.flame'));
   }
@@ -143,7 +148,12 @@
   }
   async function present({board,result:res,cues},i){
     clear();
-    say(res.usedFree?`Free spin ${i}`:'Dragon hunt',`${res.lineMultiplier}× lines`);
+    if(res.usedFree){
+      const left=Number($('spins').textContent)-1, gift=!left&&document.body.classList.contains('vault');
+      $('spins').textContent=left;
+      $('remaining').classList.toggle('gift',gift);
+      say(gift?'Vault gift spin':`Free spin ${i} of ${i+left}`,`${res.lineMultiplier}× lines`);
+    }else say('Dragon hunt',`${res.lineMultiplier}× lines`);
     await roll(board,res);
     await Stage.present(res,cues);
     const {marks,armor,free}=res.next;
@@ -161,12 +171,13 @@
       if(!document.hidden&&!Stage.skipped())await wait(Stage.quiet()?65:fast?105:210);
     }
     display(armor,free,marks);
+    LairAudio.scene(3-armor,free>0);
     if(free){
       const title=res.freeAward?(armor?'Dragon hunt':'Ember Vault'):res.damage?'Blade Strike':list.length?'Spin total':'No match';
       const extra=res.freeAward?`+${res.freeAward} free · `:list.length?`${fmt(Ledger.scale(accepted,res.total))} · `:'';
       say(title,extra+config.rules.multipliers[3-armor]+'× lines');
       if(!res.usedFree&&res.freeAward&&!Stage.quiet())await Stage.enterHunt(res.freeAward,config.rules.multipliers[3-armor]);
-      else if(!document.hidden)await wait(Stage.quiet()?100:fast?220:res.damage?780:390);
+      else if(!document.hidden&&!Stage.skipped())await wait(Stage.quiet()?100:res.damage?fast?300:780:list.length?fast?200:360:fast?60:130);
     }
   }
   function fail(e,allowReturn=false){

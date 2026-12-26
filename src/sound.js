@@ -12,6 +12,7 @@ const LairAudio = (() => {
   let unlocked = false;
   let isMuted = readMuted();
   const activeVoices = new Set();
+  let bed = null, level = -1, live = false;
 
   function readMuted() {
     try {
@@ -121,6 +122,7 @@ const LairAudio = (() => {
           });
         }
       }
+      startBed();
     } catch (_) {
       unlocked = false;
     }
@@ -154,7 +156,7 @@ const LairAudio = (() => {
     }, immediate ? 8 : 24);
   }
 
-  function stopAll() {
+  function cut() {
     const list = Array.from(activeVoices);
     for (const v of list) {
       stopVoice(v, isMuted);
@@ -179,6 +181,136 @@ const LairAudio = (() => {
     } catch (_) {}
   }
 
+  function stopAll() {
+    cut();
+    stopBed();
+  }
+
+  // Four mixes, one per number of broken scales. Gains are linear, before the shared compressor.
+  const MIX = [
+    { root: 0.09, fifth: 0.048, dread: 0, wind: 0.09, embers: 0.12, lava: 0, bpm: 0 },
+    { root: 0.095, fifth: 0.045, dread: 0.012, wind: 0.06, embers: 0.09, lava: 0.05, bpm: 54, hit: 0.13 },
+    { root: 0.105, fifth: 0.04, dread: 0.026, wind: 0.05, embers: 0.1, lava: 0.1, bpm: 66, hit: 0.16 },
+    { root: 0.085, fifth: 0.055, dread: 0, wind: 0.03, embers: 0.17, lava: 0.24, bpm: 40, hit: 0.18 }
+  ];
+  const REST_AFTER = 45000;
+
+  function startBed() {
+    if (bed || level < 0 || isMuted || !unlocked || !ctx || ctx.state === 'closed') return;
+    if (globalThis.document && globalThis.document.hidden) return;
+    const now = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0, now);
+    out.gain.linearRampToValueAtTime(1, now + 2.4);
+    out.connect(compressor);
+    const nodes = [], gains = {};
+    const layer = (name, source, ...chain) => {
+      const g = gains[name] = ctx.createGain();
+      g.gain.setValueAtTime(MIX[level][name], now);
+      [source, ...chain, g, out].reduce((a, b) => (a.connect(b), b));
+      source.start(now);
+      nodes.push(source);
+    };
+    const tone = (type, f, detune = 0) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f, now);
+      o.detune.setValueAtTime(detune, now);
+      return o;
+    };
+    const hiss = (buffer, rate) => {
+      const n = ctx.createBufferSource();
+      n.buffer = buffer;
+      n.loop = true;
+      n.playbackRate.setValueAtTime(rate, now);
+      return n;
+    };
+    const filter = (type, f, q) => {
+      const b = ctx.createBiquadFilter();
+      b.type = type;
+      b.frequency.setValueAtTime(f, now);
+      b.Q.setValueAtTime(q, now);
+      return b;
+    };
+    const drift = (param, rate, depth) => {
+      const lfo = tone('sine', rate), amount = ctx.createGain();
+      amount.gain.setValueAtTime(depth, now);
+      lfo.connect(amount);
+      amount.connect(param);
+      lfo.start(now);
+      nodes.push(lfo);
+    };
+    const wind = filter('bandpass', 310, 1.7), lava = filter('lowpass', 105, 1.1), reed = filter('lowpass', 240, 0.8);
+    layer('root', tone('triangle', 73.42), reed);
+    layer('fifth', tone('sine', 110, 5));
+    layer('dread', tone('triangle', 77.78, -4), filter('lowpass', 300, 0.7));
+    layer('wind', hiss(whiteBuf, 0.62), wind);
+    layer('embers', hiss(crackleBuf, 0.8), filter('bandpass', 2100, 0.8));
+    layer('lava', hiss(whiteBuf, 0.37), lava);
+    drift(wind.frequency, 0.073, 130);
+    drift(reed.frequency, 0.051, 90);
+    drift(gains.fifth.gain, 0.117, 0.014);
+    drift(lava.frequency, 0.31, 26);
+    bed = { out, nodes, gains, beat: now + 1.2, drip: now + rand(4, 8), timer: setInterval(tendBed, 140), woke: performance.now() };
+  }
+
+  function strikeBed(t, f0, f1, peak, decay) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + decay * 0.6);
+    const end = env(g.gain, t, 0.006, peak, decay, 0.0001);
+    o.connect(g);
+    g.connect(bed.out);
+    o.start(t);
+    o.stop(end);
+    o.onended = () => g.disconnect();
+  }
+
+  function tendBed() {
+    if (!bed) return;
+    const now = ctx.currentTime, mix = MIX[level];
+    if (!live && performance.now() - bed.woke > REST_AFTER) {
+      stopBed(3);
+      return;
+    }
+    if (bed.beat < now) bed.beat = now + 0.05;
+    if (live && mix.bpm && bed.beat < now + 0.3) {
+      strikeBed(bed.beat, 98, 49, mix.hit, 0.3);
+      strikeBed(bed.beat + 0.21, 84, 46, mix.hit * 0.55, 0.24);
+      bed.beat += 120 / mix.bpm;
+    }
+    if (level < 3 && bed.drip < now) {
+      const f = [587.33, 698.46, 880, 1174.66][Math.floor(Math.random() * 4)];
+      for (let i = 0; i < 3; i++) strikeBed(now + 0.05 + i * 0.31, f, f * 0.985, 0.014 / (1 + i * 1.4), 0.5);
+      bed.drip = now + rand(6, 13);
+    }
+  }
+
+  function stopBed(fade = 0.012) {
+    if (!bed) return;
+    const { out, nodes, timer } = bed;
+    bed = null;
+    clearInterval(timer);
+    if (!ctx || ctx.state === 'closed') return;
+    const now = ctx.currentTime;
+    try {
+      out.gain.cancelScheduledValues(now);
+      out.gain.setValueAtTime(out.gain.value || 0, now);
+      out.gain.linearRampToValueAtTime(0, now + fade);
+      for (const node of nodes) node.stop(now + fade + 0.02);
+    } catch (_) {}
+    setTimeout(() => out.disconnect(), fade * 1000 + 60);
+  }
+
+  function scene(broken, playing) {
+    level = clamp(Math.round(Number(broken) || 0), 0, 3);
+    live = Boolean(playing);
+    startBed();
+    if (!bed) return;
+    bed.woke = performance.now();
+    for (const [name, g] of Object.entries(bed.gains)) g.gain.setTargetAtTime(MIX[level][name], ctx.currentTime, 0.9);
+  }
+
   function toggle() {
     isMuted = !isMuted;
     writeMuted(isMuted);
@@ -189,9 +321,8 @@ const LairAudio = (() => {
         masterGain.gain.setValueAtTime(isMuted ? 0 : MASTER_GAIN, now);
       } catch (_) {}
     }
-    if (isMuted) {
-      stopAll();
-    }
+    if (isMuted) stopAll();
+    else startBed();
     return isMuted;
   }
 
@@ -419,13 +550,13 @@ const LairAudio = (() => {
 
   function cueHoard(v, t, value) {
     const big = Number(value) >= 4000 ? 1.15 : 1;
-    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 2100, fq1: 900, q: 2.6, attack: 0.003, peak: 0.14, decay: 0.045 });
-    addOsc(v, v.gain, { t: t + 0.04, type: 'sine', f0: 118, f1: 52, attack: 0.01, peak: 0.22 * big, decay: 0.26 });
+    addNoise(v, v.gain, { t: t + 0.36, filterType: 'bandpass', fq0: 2100, fq1: 900, q: 2.6, attack: 0.003, peak: 0.14, decay: 0.045 });
+    addOsc(v, v.gain, { t: t + 0.6, type: 'sine', f0: 118, f1: 52, attack: 0.01, peak: 0.22 * big, decay: 0.26 });
     const chord = [293.66, 440, 587.33];
     for (let i = 0; i < chord.length; i++) {
-      addOsc(v, v.gain, { t: t + 0.12 + i * 0.04, type: i === 0 ? 'triangle' : 'sine', f0: chord[i], attack: 0.018, peak: 0.085 * big, decay: 0.44 });
+      addOsc(v, v.gain, { t: t + 0.7 + i * 0.05, type: i === 0 ? 'triangle' : 'sine', f0: chord[i], attack: 0.018, peak: 0.085 * big, decay: 0.44 });
     }
-    addNoise(v, v.gain, { t: t + 0.15, crackle: true, filterType: 'bandpass', fq0: 3000, q: 1.2, attack: 0.02, peak: 0.09, decay: 0.36 });
+    addNoise(v, v.gain, { t: t + 0.74, crackle: true, filterType: 'bandpass', fq0: 3000, q: 1.2, attack: 0.02, peak: 0.09, decay: 0.36 });
   }
 
   function cueGift(v, t, value) {
@@ -562,6 +693,7 @@ const LairAudio = (() => {
   if (globalThis.document && typeof globalThis.document.addEventListener === 'function') {
     globalThis.document.addEventListener('visibilitychange', () => {
       if (globalThis.document.hidden) stopAll();
+      else startBed();
     });
   }
   if (typeof globalThis.addEventListener === 'function') {
@@ -573,6 +705,9 @@ const LairAudio = (() => {
     toggle,
     muted,
     play,
-    stopAll
+    scene,
+    cut,
+    stopAll,
+    metrics: () => ({ voices: activeVoices.size, bed: bed ? bed.nodes.length : 0, level })
   };
 })();

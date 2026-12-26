@@ -36,6 +36,7 @@ body.vault #tiers .current{color:#2b1104;background:linear-gradient(#fff3b8,#ffb
 @media (prefers-reduced-motion:no-preference){
  body:not(.quiet) #tiers .tier-up{animation:tier-pop .55s cubic-bezier(.2,.95,.32,1.15)}
 }
+#remaining.gift small,#remaining.gift b{color:#ffe08c;text-shadow:0 0 9px #ff9430}
 @keyframes tier-pop{0%{transform:scale(.85)}45%{transform:scale(1.16);filter:brightness(1.25)}100%{transform:none}}
 .portrait .brand{left:7%;width:88%}
 .quiet .portrait[data-armor="2"] #wyrm-head{rotate:-3deg}.quiet .portrait[data-armor="1"] #wyrm-head{rotate:6deg;translate:0 4px}.quiet .portrait[data-armor="1"] #wyrm-wing{rotate:-6deg}

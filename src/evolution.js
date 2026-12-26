@@ -1,33 +1,9 @@
 const Evolution = (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const smoothstep = (a, b, x) => {
-    const t = clamp((x - a) / (b - a || 1));
-    return t * t * (3 - 2 * t);
-  };
-  const easeBack = k => {
-    const c = 1.70158;
-    const t = k - 1;
-    return 1 + (c + 1) * t * t * t + c * t * t;
-  };
   const isQuiet = () =>
     document.body.classList.contains('quiet') ||
     (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) ||
     (typeof Stage !== 'undefined' && Boolean(Stage.quiet?.()));
-
-  function roundBox(ctx, x, y, w, h, r) {
-    const rad = Math.min(r, w * .5, h * .5);
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.lineTo(x + w - rad, y);
-    ctx.arcTo(x + w, y, x + w, y + rad, rad);
-    ctx.lineTo(x + w, y + h - rad);
-    ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
-    ctx.lineTo(x + rad, y + h);
-    ctx.arcTo(x, y + h, x, y + h - rad, rad);
-    ctx.lineTo(x, y + rad);
-    ctx.arcTo(x, y, x + rad, y, rad);
-    ctx.closePath();
-  }
 
   function svgEl(tag, attrs = {}) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -468,6 +444,7 @@ const Evolution = (() => {
     const next = Math.max(0, Math.min(3, Math.round(Number.isFinite(raw) ? raw : 3)));
     const prev = currentArmor;
     currentArmor = next;
+    if (animate && next === 1 && !isQuiet()) Forge.warmWing();
 
     if (!ensureArmorNodes()) return;
 
@@ -523,6 +500,7 @@ const Evolution = (() => {
     document.body.classList.toggle('vault', active);
     if (active) {
       ensureVaultBg();
+      if (!isQuiet()) Forge.warmChest(hoardWidth(document.getElementById('grid').getBoundingClientRect()));
     } else if (vaultBg) {
       vaultBg.remove();
       vaultBg = null;
@@ -617,240 +595,6 @@ const Evolution = (() => {
     ctx.restore();
   }
 
-  function drawOrganicRib(ctx, ax, ay, cx, cy, bx, by, wStart, wEnd, lit) {
-    const steps = 14;
-    const leftPts = [];
-    const rightPts = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const it = 1 - t;
-      const x = it * it * ax + 2 * it * t * cx + t * t * bx;
-      const y = it * it * ay + 2 * it * t * cy + t * t * by;
-      const tx = 2 * it * (cx - ax) + 2 * t * (bx - cx);
-      const ty = 2 * it * (cy - ay) + 2 * t * (by - cy);
-      const len = Math.hypot(tx, ty) || 1;
-      const nx = -ty / len;
-      const ny = tx / len;
-      const rad = mix(wStart, wEnd, t);
-      leftPts.push([x + nx * rad, y + ny * rad]);
-      rightPts.push([x - nx * rad, y - ny * rad]);
-    }
-    const g = ctx.createLinearGradient(ax, ay, bx, by);
-    g.addColorStop(0, '#0d261f');
-    g.addColorStop(.45, lit ? '#2d7a59' : '#1b4739');
-    g.addColorStop(.82, lit ? '#d99848' : '#7a522a');
-    g.addColorStop(1, '#ffe29c');
-
-    ctx.beginPath();
-    ctx.moveTo(leftPts[0][0], leftPts[0][1]);
-    for (let i = 1; i <= steps; i++) ctx.lineTo(leftPts[i][0], leftPts[i][1]);
-    for (let i = steps; i >= 0; i--) ctx.lineTo(rightPts[i][0], rightPts[i][1]);
-    ctx.closePath();
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = '#091118';
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-
-    ctx.strokeStyle = lit ? 'rgba(255, 224, 146, 0.72)' : 'rgba(232, 184, 118, 0.45)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(leftPts[0][0], leftPts[0][1]);
-    for (let i = 1; i <= steps; i++) ctx.lineTo(leftPts[i][0], leftPts[i][1]);
-    ctx.stroke();
-  }
-
-  function drawOrganicWingSweep(ctx, w, h, p, origin) {
-    const wingP = clamp((p - .1) / .76);
-    if (wingP <= 0 || wingP >= 1) return;
-    const diag = Math.hypot(w, h);
-    const portraitMode = h > w;
-    const sweepEase = smoothstep(0, 1, wingP);
-    const alpha = smoothstep(0, .14, wingP) * (1 - smoothstep(.84, 1, wingP));
-    const heat = smoothstep(.24, .65, p);
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-
-    const sx = portraitMode
-      ? mix(origin.x - w * .55, w * 1.35, sweepEase)
-      : mix(-diag * .52, w + diag * .78, sweepEase);
-    const sy = portraitMode
-      ? mix(-h * .12, h * 1.15, sweepEase)
-      : origin.y - h * .14 - Math.sin(wingP * Math.PI) * h * .16;
-
-    const wrist = { x: sx, y: sy };
-    const elbow = {
-      x: wrist.x - diag * (portraitMode ? .24 : .32),
-      y: wrist.y + diag * (portraitMode ? .06 : .15)
-    };
-    const shoulder = {
-      x: elbow.x - diag * .34,
-      y: elbow.y - diag * .06
-    };
-
-    const fanTilt = mix(portraitMode ? .35 : -.22, portraitMode ? 1.02 : .5, sweepEase);
-    const fingerSpecs = [
-      { ang: -1.04, len: .66, bend: .16 },
-      { ang: -.52, len: .82, bend: .22 },
-      { ang: .02, len: .76, bend: .26 },
-      { ang: .54, len: .62, bend: .28 }
-    ];
-    const fingers = fingerSpecs.map((spec) => {
-      const a = spec.ang + fanTilt;
-      const len = diag * spec.len;
-      const ctrl = {
-        x: wrist.x + Math.cos(a - spec.bend * .45) * len * .54,
-        y: wrist.y + Math.sin(a - spec.bend * .45) * len * .54
-      };
-      const tip = {
-        x: wrist.x + Math.cos(a + spec.bend * .35) * len,
-        y: wrist.y + Math.sin(a + spec.bend * .35) * len
-      };
-      return { ctrl, tip, a };
-    });
-
-    const trailBase = { x: elbow.x - diag * .16, y: elbow.y + diag * .44 };
-
-    // Layered scalloped membranes matching Jadefang's dark indigo/emerald/molten palette
-    for (let i = 0; i < fingers.length; i++) {
-      const f = fingers[i];
-      const nextTip = i < fingers.length - 1 ? fingers[i + 1].tip : trailBase;
-      const scallopX = (f.tip.x + nextTip.x) * .5 - (nextTip.y - f.tip.y) * .22;
-      const scallopY = (f.tip.y + nextTip.y) * .5 + (nextTip.x - f.tip.x) * .22;
-
-      const mg = ctx.createLinearGradient(wrist.x, wrist.y, nextTip.x, nextTip.y);
-      mg.addColorStop(0, heat > .5 ? '#203b31' : '#13372c');
-      mg.addColorStop(.48, '#231d32');
-      mg.addColorStop(.82, heat > .4 ? '#6e2816' : '#392842');
-      mg.addColorStop(1, heat > .4 ? '#ff7d2a' : '#734a3a');
-
-      ctx.fillStyle = mg;
-      ctx.beginPath();
-      ctx.moveTo(wrist.x, wrist.y);
-      ctx.quadraticCurveTo(f.ctrl.x, f.ctrl.y, f.tip.x, f.tip.y);
-      ctx.quadraticCurveTo(scallopX, scallopY, nextTip.x, nextTip.y);
-      if (i === fingers.length - 1) ctx.lineTo(elbow.x, elbow.y);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = heat > .4 ? 'rgba(255, 174, 76, 0.72)' : 'rgba(218, 170, 108, 0.55)';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-
-      // Organic heat-lit membrane folds
-      for (let v = 1; v <= 4; v++) {
-        const u = v / 5;
-        const bx = mix(wrist.x, f.tip.x, u);
-        const by = mix(wrist.y, f.tip.y, u);
-        const ex = mix(bx, scallopX, .78);
-        const ey = mix(by, scallopY, .78);
-        ctx.strokeStyle = v % 2 ? `rgba(255, 168, 72, ${(0.22 + heat * .24).toFixed(2)})` : 'rgba(84, 214, 148, 0.24)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.quadraticCurveTo((bx + ex) * .5 + Math.sin(i + v) * 14, (by + ey) * .5 + 12, ex, ey);
-        ctx.stroke();
-      }
-    }
-
-    // Inner wing shadow fold
-    const innerGrad = ctx.createLinearGradient(shoulder.x, shoulder.y, trailBase.x, trailBase.y);
-    innerGrad.addColorStop(0, '#091815');
-    innerGrad.addColorStop(.58, '#1b1424');
-    innerGrad.addColorStop(1, '#4c1a10');
-    ctx.fillStyle = innerGrad;
-    ctx.beginPath();
-    ctx.moveTo(shoulder.x, shoulder.y);
-    ctx.lineTo(elbow.x, elbow.y);
-    ctx.lineTo(wrist.x, wrist.y);
-    ctx.lineTo(trailBase.x, trailBase.y);
-    ctx.quadraticCurveTo(shoulder.x, trailBase.y + diag * .1, shoulder.x - diag * .24, shoulder.y + diag * .34);
-    ctx.closePath();
-    ctx.fill();
-
-    // Curved organic leading arm & fingers
-    const armW = Math.max(10, diag * .017);
-    drawOrganicRib(ctx, shoulder.x, shoulder.y, (shoulder.x + elbow.x) * .5, (shoulder.y + elbow.y) * .5 - 14, elbow.x, elbow.y, armW * 1.15, armW * .88, heat > .35);
-    drawOrganicRib(ctx, elbow.x, elbow.y, (elbow.x + wrist.x) * .5, (elbow.y + wrist.y) * .5 - 14, wrist.x, wrist.y, armW * .88, armW * .7, true);
-    // Smooth organic elbow joint scale cap
-    ctx.fillStyle = '#1b5d44';
-    ctx.strokeStyle = '#ffd57a';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(elbow.x, elbow.y, armW * .92, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Armored emerald scales along the curved forearm
-    for (let s = 0; s < 8; s++) {
-      const t = (s + .5) / 8;
-      const sx2 = mix(elbow.x, wrist.x, t);
-      const sy2 = mix(elbow.y, wrist.y, t) - Math.sin(t * Math.PI) * 8;
-      const ang = Math.atan2(wrist.y - elbow.y, wrist.x - elbow.x);
-      const sz = Math.max(7, diag * .014) * (1 - t * .22);
-      ctx.save();
-      ctx.translate(sx2, sy2);
-      ctx.rotate(ang);
-      ctx.fillStyle = s % 2 ? '#299e6e' : '#176646';
-      ctx.strokeStyle = '#ffd57a';
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(sz * 1.15, 0);
-      ctx.lineTo(0, -sz * .64);
-      ctx.lineTo(-sz * .92, 0);
-      ctx.lineTo(0, sz * .64);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    for (const f of fingers) {
-      drawOrganicRib(ctx, wrist.x, wrist.y, f.ctrl.x, f.ctrl.y, f.tip.x, f.tip.y, armW * .52, armW * .16, heat > .3);
-    }
-
-    // Ivory-gold wing spur claw at wrist
-    ctx.save();
-    ctx.translate(wrist.x, wrist.y);
-    ctx.rotate(fanTilt - 1.38);
-    const cl = Math.max(28, diag * .045);
-    const cg = ctx.createLinearGradient(0, 0, cl, 0);
-    cg.addColorStop(0, '#ffeab0');
-    cg.addColorStop(.55, '#a87038');
-    cg.addColorStop(1, '#2a1612');
-    ctx.fillStyle = cg;
-    ctx.strokeStyle = '#140c10';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(-cl * .12, -cl * .18);
-    ctx.quadraticCurveTo(cl * .52, -cl * .26, cl, cl * .12);
-    ctx.quadraticCurveTo(cl * .45, cl * .05, -cl * .1, cl * .16);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // Trailing volcanic wind & gust ribbons behind the wing
-    for (let g = 0; g < 12; g++) {
-      const gx = wrist.x - diag * (.05 + (g % 5) * .12);
-      const gy = wrist.y + (g - 5.5) * diag * .065;
-      const glen = diag * (.14 + (g % 3) * .06);
-      const lg = ctx.createLinearGradient(gx, gy, gx - glen, gy + glen * .2);
-      lg.addColorStop(0, g % 2 ? 'rgba(255, 198, 92, 0.45)' : 'rgba(92, 240, 168, 0.34)');
-      lg.addColorStop(1, 'rgba(255, 96, 24, 0)');
-      ctx.strokeStyle = lg;
-      ctx.lineWidth = 2.5 + (g % 3);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(gx, gy);
-      ctx.quadraticCurveTo(gx - glen * .5, gy + Math.sin(g + p * 8) * 26, gx - glen, gy + glen * .18);
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  }
-
   function sweep(p) {
     const progress = clamp(Number(p) || 0);
     if (progress >= 1) {
@@ -890,14 +634,14 @@ const Evolution = (() => {
     }
 
     if (!quiet) {
-      drawOrganicWingSweep(ctx, w, h, progress, origin);
+      Forge.wing(ctx, w, h, progress);
       const emberFade = smoothstep(.06, .24, progress) * (1 - smoothstep(.8, .98, progress));
       if (emberFade > 0) {
         for (let i = 0; i < 46; i++) {
           const t = (progress * 1.45 + i * .031) % 1;
           const x = mix(-30, w + 30, t);
           const y = ((i * 97 + 41) % h) + Math.sin(progress * 11 + i) * 24;
-          const r = 1.6 + (i % 4) * 1.15;
+          const r = (1.6 + (i % 4) * 1.15) * clamp(Math.hypot(w, h) / 1300 + .15);
           drawStar(ctx, x, y, r * 1.8, i % 3 === 0 ? '#fff2b0' : i % 3 === 1 ? '#ff942e' : '#6cf5a6', emberFade * (.48 + (i % 3) * .2));
         }
       }
@@ -911,6 +655,7 @@ const Evolution = (() => {
     sweepTitle.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
   }
 
+  const hoardWidth = r => Math.min(r.width * .56, r.height * .72);
   let hoardCanvas = null;
 
   function ensureHoardCanvas() {
@@ -937,229 +682,51 @@ const Evolution = (() => {
     const { ctx } = sizeCanvas(hoardCanvas);
     const quiet = isQuiet();
     const gr = grid.getBoundingClientRect();
-    const cx = gr.left + gr.width * .5;
-    const cy = gr.top + gr.height * .48;
-    const size = Math.max(96, Math.min(gr.width * .34, gr.height * .52));
     const tier = marks >= 110000 ? 4 : marks >= 12000 ? 3 : marks >= 4000 ? 2 : marks >= 1500 ? 1 : 0;
-
-    const fade = smoothstep(0, .12, progress) * (1 - smoothstep(.84, 1, progress));
-    const rise = quiet ? 1 : easeBack(clamp(progress / .22));
-    const open = quiet ? 1 : smoothstep(.2, .48, progress);
+    const width = hoardWidth(gr) * (1 + tier * .035);
+    const cx = gr.left + gr.width * .5;
+    const cy = gr.top + gr.height * .67;
+    const fade = smoothstep(0, .1, progress) * (1 - smoothstep(.88, 1, progress));
+    const land = quiet ? 1 : easeBack(clamp(progress / .17));
+    const unlock = quiet ? 1 : smoothstep(.16, .3, progress);
+    const open = quiet ? 1 : easeBack(smoothstep(.27, .56, progress));
 
     ctx.save();
-    ctx.translate(cx, cy + (1 - Math.min(1, rise)) * 22);
     ctx.globalAlpha = fade;
-
-    // Volcanic reliquary seal & sunburst rays behind coffer
-    const raysR = size * (1.05 + open * (.45 + tier * .16));
-    const halo = ctx.createRadialGradient(0, 0, size * .12, 0, 0, raysR);
-    halo.addColorStop(0, tier >= 3 ? 'rgba(255, 248, 184, 0.92)' : 'rgba(255, 224, 126, 0.8)');
-    halo.addColorStop(.45, tier >= 2 ? 'rgba(255, 134, 34, 0.45)' : 'rgba(42, 214, 136, 0.36)');
-    halo.addColorStop(1, 'rgba(18, 6, 8, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, 0, raysR, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (open > .05) {
-      ctx.save();
-      ctx.rotate(quiet ? 0 : progress * .75);
-      const beamCount = 10 + tier * 2;
-      for (let i = 0; i < beamCount; i++) {
-        const a = (i / beamCount) * Math.PI * 2;
-        ctx.fillStyle = i % 2 ? `rgba(255, 228, 128, ${(0.28 * open).toFixed(3)})` : `rgba(88, 246, 174, ${(0.22 * open).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, raysR * .95, a, a + .12);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // Volcanic rune ring
-    const ringR = size * .72;
     ctx.save();
-    ctx.rotate(quiet ? 0 : -progress * 1.1);
-    ctx.strokeStyle = '#ffdc82';
-    ctx.lineWidth = 2.2;
-    ctx.shadowColor = '#ff7d24';
-    ctx.shadowBlur = 12;
     ctx.beginPath();
-    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#5cf5aa';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(0, 0, ringR * .88, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.rect(gr.left, gr.top, gr.width, gr.height);
+    ctx.clip();
+    const shade = ctx.createRadialGradient(cx, cy, width * .3, cx, cy, Math.hypot(gr.width, gr.height) * .72);
+    shade.addColorStop(0, 'rgba(30, 9, 10, .74)');
+    shade.addColorStop(1, 'rgba(9, 4, 10, .9)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(gr.left, gr.top, gr.width, gr.height);
+    const heat = clamp(open) * (.55 + tier * .11);
+    Forge.rays(ctx, cx, cy - width * .16, Math.max(gr.width, gr.height) * (.46 + tier * .05), quiet ? 0 : progress * .5, 14 + tier * 2, heat, tier > 2);
+    Forge.glow(ctx, cx, cy - width * .12, width * (.8 + tier * .06), ['rgba(255,236,158,.85)', 'rgba(255,142,44,.4)', tier > 1 ? 'rgba(255,82,22,.16)' : 'rgba(40,190,120,.14)', 'rgba(20,6,8,0)'], heat);
     ctx.restore();
 
-    // Forged Ember Vault Reliquary Coffer
-    const w = size * .94;
-    const h = size * .58;
-    const lidLift = open * h * .56;
+    ctx.save();
+    ctx.translate(cx, cy - (1 - land) * width * .22);
+    if (unlock < 1) ctx.rotate(Math.sin(unlock * 24) * .012 * Math.sin(unlock * Math.PI));
+    Forge.chest(ctx, width, {
+      open: Math.max(0, open),
+      unlock,
+      heap: .6 + tier * .1,
+      wealth: tier,
+      light: .62 + tier * .09,
+      burst: quiet ? 0 : clamp((progress - .36) / .56),
+      count: 16 + tier * 9
+    });
+    ctx.restore();
 
-    // Light pillar erupting from open vault
-    if (open > 0) {
-      const pillar = ctx.createLinearGradient(0, -h * .12, 0, -h * 1.65);
-      pillar.addColorStop(0, `rgba(255, 248, 186, ${(0.92 * open).toFixed(3)})`);
-      pillar.addColorStop(.45, `rgba(74, 242, 162, ${(0.48 * open).toFixed(3)})`);
-      pillar.addColorStop(1, 'rgba(255, 164, 42, 0)');
-      ctx.fillStyle = pillar;
-      ctx.beginPath();
-      ctx.moveTo(-w * .4, -h * .1);
-      ctx.lineTo(-w * .72, -h * 1.55);
-      ctx.lineTo(w * .72, -h * 1.55);
-      ctx.lineTo(w * .4, -h * .1);
-      ctx.closePath();
-      ctx.fill();
+    const shown = quiet ? 1 : smoothstep(.4, .52, progress);
+    if (shown > 0) {
+      ctx.globalAlpha = fade * shown;
+      const size = Math.max(15, Math.min(44, width * .115)) * mix(1.35, 1, easeBack(shown));
+      Forge.plaque(ctx, cx, Math.min(cy + width * .42, gr.bottom - size), `${Number((marks / 100).toFixed(2))}×`, size);
     }
-
-    // Back cavity
-    ctx.fillStyle = '#240b09';
-    ctx.strokeStyle = '#e5a43f';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-w * .5, -h * .08 - lidLift * .5);
-    ctx.quadraticCurveTo(0, -h * .62 - lidLift, w * .5, -h * .08 - lidLift * .5);
-    ctx.lineTo(w * .5, -h * .08);
-    ctx.lineTo(-w * .5, -h * .08);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Coffer body (volcanic obsidian + hammered gold bands)
-    const bodyGrad = ctx.createLinearGradient(-w * .5, -h * .1, w * .5, h * .56);
-    bodyGrad.addColorStop(0, '#5a1e16');
-    bodyGrad.addColorStop(.5, '#2b0e12');
-    bodyGrad.addColorStop(1, '#16070a');
-    ctx.fillStyle = bodyGrad;
-    ctx.strokeStyle = '#ffd56e';
-    ctx.lineWidth = 2.6;
-    roundBox(ctx, -w * .5, -h * .1, w, h * .66, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#f2be55';
-    for (const bx of [-w * .32, w * .32]) {
-      ctx.fillRect(bx - 5, -h * .1, 10, h * .66);
-    }
-
-    // Domed dragon-scale lid
-    const lidGrad = ctx.createLinearGradient(-w * .5, -h * .6 - lidLift, w * .5, -h * .08);
-    lidGrad.addColorStop(0, '#1a6b4a');
-    lidGrad.addColorStop(.5, '#f7c85c');
-    lidGrad.addColorStop(1, '#783412');
-    ctx.fillStyle = lidGrad;
-    ctx.strokeStyle = '#fff0b0';
-    ctx.lineWidth = 2.3;
-    ctx.beginPath();
-    ctx.moveTo(-w * .52, -h * .08 - lidLift * .44);
-    ctx.quadraticCurveTo(0, -h * .58 - lidLift, w * .52, -h * .08 - lidLift * .44);
-    ctx.lineTo(w * .47, -h * .08 - lidLift * .18);
-    ctx.quadraticCurveTo(0, -h * .2 - lidLift * .44, -w * .47, -h * .08 - lidLift * .18);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Emerald core crest clasp
-    ctx.fillStyle = '#ffdf78';
-    ctx.strokeStyle = '#5e310c';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(0, -h * .22);
-    ctx.lineTo(13, -h * .05);
-    ctx.lineTo(0, h * .14);
-    ctx.lineTo(-13, -h * .05);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#38f59d';
-    ctx.beginPath();
-    ctx.moveTo(0, -h * .15);
-    ctx.lineTo(7, -h * .05);
-    ctx.lineTo(0, h * .06);
-    ctx.lineTo(-7, -h * .05);
-    ctx.closePath();
-    ctx.fill();
-
-    // Erupting gold coins & faceted emeralds
-    if (open > .12) {
-      const count = 26 + tier * 10;
-      const geyser = quiet ? .6 : smoothstep(.22, .94, progress);
-      for (let i = 0; i < count; i++) {
-        const delay = (i % 7) * .048;
-        const t = clamp((geyser - delay) / .68);
-        if (t <= 0) continue;
-        const angle = -Math.PI * .5 + (((i * 31) % 100) / 100 - .5) * 1.9;
-        const speed = w * (.58 + (i % 5) * .22);
-        const px = Math.cos(angle) * speed * t;
-        const py = -h * .15 + Math.sin(angle) * speed * t + t * t * h * 1.6;
-        const pAlpha = fade * (1 - smoothstep(.78, 1, t));
-        ctx.save();
-        ctx.globalAlpha = pAlpha;
-        ctx.translate(px, py);
-        if (i % 4 === 0) {
-          ctx.rotate(t * 5 + i);
-          const gsz = 6 + (i % 3) * 1.5;
-          ctx.fillStyle = '#47f7a2';
-          ctx.strokeStyle = '#d4ffea';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(0, -gsz);
-          ctx.lineTo(gsz * .78, 0);
-          ctx.lineTo(0, gsz);
-          ctx.lineTo(-gsz * .78, 0);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        } else {
-          const spinX = Math.max(.22, Math.abs(Math.cos(t * 10 + i)));
-          const cr = 5.4 + (i % 3) * 1.4;
-          ctx.scale(spinX, 1);
-          ctx.fillStyle = '#ffd55e';
-          ctx.strokeStyle = '#9f6114';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(0, 0, cr, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#fff9d6';
-          ctx.beginPath();
-          ctx.arc(-cr * .25, -cr * .25, cr * .32, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-    }
-
-    // Forged multiplier badge above the hoard
-    const badgeAlpha = smoothstep(.28, .44, progress) * (1 - smoothstep(.82, .96, progress));
-    if (badgeAlpha > 0) {
-      const multLabel = `${Number((marks / 100).toFixed(2))}×`;
-      ctx.save();
-      ctx.globalAlpha = badgeAlpha;
-      const bw = Math.max(76, multLabel.length * 18 + 26);
-      const bh = 34;
-      const by = -h * .92 - open * 16;
-      ctx.fillStyle = 'rgba(26, 10, 12, 0.92)';
-      ctx.strokeStyle = '#ffe18e';
-      ctx.lineWidth = 2.2;
-      ctx.shadowColor = '#ff7b24';
-      ctx.shadowBlur = 14;
-      roundBox(ctx, -bw * .5, by - bh * .5, bw, bh, 17);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fff4c4';
-      ctx.font = '900 20px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(multLabel, 0, by + 1);
-      ctx.restore();
-    }
-
     ctx.restore();
   }
 
@@ -1173,283 +740,79 @@ const Evolution = (() => {
     document.body.append(relicsCanvas);
   }
 
-  function drawColumnIgnite(ctx, rect, p, quiet) {
-    const fade = smoothstep(0, .16, p) * (1 - smoothstep(.8, 1, p));
+  function drawColumnIgnite(ctx, reel, col, p, quiet) {
+    const fade = smoothstep(0, .12, p) * (1 - smoothstep(.82, 1, p));
     if (fade <= 0) return;
-    const { left, top, width, height } = rect;
+    const r = reel.getBoundingClientRect();
     ctx.save();
     ctx.beginPath();
-    ctx.rect(left - 6, top - 16, width + 12, height + 24);
+    ctx.rect(r.left, r.top, r.width, r.height);
     ctx.clip();
-
-    const colGlow = ctx.createLinearGradient(left, top + height, left, top);
-    colGlow.addColorStop(0, `rgba(255, 112, 24, ${(0.42 * fade).toFixed(3)})`);
-    colGlow.addColorStop(.55, `rgba(255, 174, 48, ${(0.22 * fade).toFixed(3)})`);
-    colGlow.addColorStop(1, `rgba(255, 224, 120, ${(0.12 * fade).toFixed(3)})`);
-    ctx.fillStyle = colGlow;
-    ctx.fillRect(left, top, width, height);
-
-    ctx.strokeStyle = `rgba(255, 212, 108, ${(0.88 * fade).toFixed(3)})`;
-    ctx.lineWidth = 2.2;
-    ctx.strokeRect(left + 1, top + 1, Math.max(2, width - 2), Math.max(2, height - 2));
-
-    const rise = quiet ? .65 : smoothstep(.04, .72, p);
-    const layers = [
-      { color: 'rgba(255, 78, 16, 0.56)', scale: 1 },
-      { color: 'rgba(255, 156, 36, 0.68)', scale: .74 },
-      { color: 'rgba(255, 240, 156, 0.82)', scale: .42 }
-    ];
-    for (let j = 0; j < layers.length; j++) {
-      const layer = layers[j];
-      ctx.fillStyle = layer.color;
-      ctx.globalAlpha = fade;
-      const cx = left + width * .5;
-      const baseY = top + height;
-      const tipY = mix(baseY - height * .1, top + 6, rise);
-      const span = width * .46 * layer.scale;
-      ctx.beginPath();
-      ctx.moveTo(cx - span, baseY);
-      const steps = 14;
-      for (let i = 1; i <= steps; i++) {
-        const u = i / steps;
-        const y = mix(baseY, tipY, u);
-        const taper = Math.sin(u * Math.PI * .82 + .18);
-        const wave = quiet ? 0 : Math.sin(u * 11 - p * 18 + j * 1.4) * span * .28;
-        ctx.lineTo(cx - span * taper * (1 - u * .45) + wave, y);
+    ctx.globalAlpha = fade;
+    const wash = ctx.createLinearGradient(0, r.bottom, 0, r.top);
+    wash.addColorStop(0, 'rgba(255, 112, 24, .5)');
+    wash.addColorStop(1, 'rgba(255, 188, 72, .08)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(r.left, r.top, r.width, r.height);
+    const t = p * 1.45;
+    for (const [i, cell] of [...reel.querySelectorAll('.cell[data-relic="C"]')].entries()) {
+      const c = cellCenter(cell);
+      const base = c.y + c.h * .5, grow = quiet ? 1 : easeBack(smoothstep(.05 + col * .025, .3 + col * .025, p));
+      Forge.glow(ctx, c.x, c.y, c.w * .8, ['rgba(255,214,110,.7)', 'rgba(255,120,30,.3)', 'rgba(255,80,20,0)'], grow);
+      for (const [k, [dx, size]] of [[-.36, .36], [.37, .34], [-.15, .27], [.17, .28]].entries()) {
+        Forge.flame(ctx, c.x + dx * c.w, base, c.w * size * Math.max(0, grow), t, k + i * 3 + col, quiet);
       }
-      ctx.lineTo(cx + (quiet ? 0 : Math.sin(p * 16 + j) * 5), tipY - 8 * layer.scale);
-      for (let i = steps; i >= 1; i--) {
-        const u = i / steps;
-        const y = mix(baseY, tipY, u);
-        const taper = Math.sin(u * Math.PI * .82 + .18);
-        const wave = quiet ? 0 : Math.cos(u * 10 - p * 17 + j * 1.1) * span * .28;
-        ctx.lineTo(cx + span * taper * (1 - u * .45) + wave, y);
-      }
-      ctx.lineTo(cx + span, baseY);
-      ctx.closePath();
-      ctx.fill();
     }
-
-    if (!quiet) {
-      for (let i = 0; i < 14; i++) {
-        const t = (p * 1.4 + i * .071) % 1;
-        const x = left + width * (.16 + ((i * 37) % 68) / 100) + Math.sin(t * 9 + i) * 6;
-        const y = mix(top + height - 6, top + 6, t);
-        drawStar(ctx, x, y, 2 + (i % 3), i % 2 ? '#fff4b8' : '#ff9b30', fade * Math.sin(t * Math.PI));
-      }
+    if (!quiet) for (let i = 0; i < 9; i++) {
+      const k = (p * 1.3 + i * .113) % 1;
+      drawStar(ctx, r.left + r.width * (.12 + (i * 37 % 76) / 100) + Math.sin(k * 8 + i) * 5, mix(r.bottom, r.top, k), 2 + i % 3, i % 2 ? '#fff0b0' : '#ff9d3c', fade * Math.sin(k * Math.PI));
     }
     ctx.restore();
   }
 
-  function drawOrbHalo(ctx, anchor, factor, p, quiet, allAnchors) {
-    const fade = smoothstep(0, .14, p) * (1 - smoothstep(.82, 1, p));
+  function drawOrb(ctx, anchor, factor, p, quiet, anchors) {
+    const fade = smoothstep(0, .12, p) * (1 - smoothstep(.84, 1, p));
     if (fade <= 0) return;
-    const pop = quiet ? 1 : easeBack(clamp(p / .24));
-    const spin = quiet ? 0 : p * Math.PI * 2.2;
-
-    for (const pt of allAnchors) {
-      const rr = Math.min(pt.w, pt.h) * .45;
-      ctx.save();
-      ctx.globalAlpha = fade * .65;
-      ctx.strokeStyle = '#c978ff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, rr, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    const r = Math.max(36, Math.min(anchor.w, anchor.h) * .56) * mix(.75, 1.04, clamp(pop));
+    const pop = quiet ? 1 : easeBack(smoothstep(0, .28, p));
     ctx.save();
-    ctx.translate(anchor.x, anchor.y);
     ctx.globalAlpha = fade;
-
-    const halo = ctx.createRadialGradient(0, 0, r * .25, 0, 0, r * 1.35);
-    halo.addColorStop(0, 'rgba(176, 86, 255, 0.25)');
-    halo.addColorStop(.65, 'rgba(148, 44, 232, 0.42)');
-    halo.addColorStop(1, 'rgba(120, 24, 210, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.rotate(spin);
-    ctx.strokeStyle = '#e7b3ff';
-    ctx.shadowColor = '#b44dff';
-    ctx.shadowBlur = 14;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#9e38ff';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * .84, 0, Math.PI * 2);
-    ctx.stroke();
-
-    for (let i = 0; i < 8; i++) {
-      ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = '#f4d9ff';
-      ctx.beginPath();
-      ctx.moveTo(0, -r - 4);
-      ctx.lineTo(3.5, -r + 2);
-      ctx.lineTo(0, -r + 8);
-      ctx.lineTo(-3.5, -r + 2);
-      ctx.closePath();
-      ctx.fill();
+    for (const [i, pt] of anchors.entries()) {
+      const r = Math.min(pt.w, pt.h);
+      Forge.glow(ctx, pt.x, pt.y, r * .72, ['rgba(226,176,255,.5)', 'rgba(150,60,240,.34)', 'rgba(96,20,190,0)']);
+      if (pt === anchor || quiet) continue;
+      for (let k = 0; k < 3; k++) {
+        const u = clamp(p * 2.1 - k * .08);
+        if (u <= 0 || u >= 1) continue;
+        drawStar(ctx, mix(pt.x, anchor.x, u), mix(pt.y, anchor.y, u) - Math.sin(u * Math.PI) * r * (.2 + k * .12), 4 + k, i % 2 ? '#f3d4ff' : '#c98cff', fade);
+      }
     }
-    ctx.restore();
-
-    const badgeY = -r * .88;
-    const bw = 46;
-    const bh = 28;
-    ctx.fillStyle = '#250c3e';
-    ctx.strokeStyle = '#f1c7ff';
-    ctx.lineWidth = 2;
-    ctx.shadowColor = '#b95cff';
-    ctx.shadowBlur = 10;
-    roundBox(ctx, -bw * .5, badgeY - bh * .5, bw, bh, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#fff3ff';
-    ctx.font = '800 16px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`x${factor}`, 0, badgeY + 1);
+    const r = Math.min(anchor.w, anchor.h) * .5 * pop;
+    Forge.sigil(ctx, anchor.x, anchor.y, r, quiet ? 0 : p * 1.5);
+    const size = Math.max(13, Math.min(26, anchor.h * .2));
+    Forge.plaque(ctx, anchor.x, anchor.y + Math.min(anchor.w, anchor.h) * .37, `×${factor}`, size, ['#5a2596', '#250c3e', '#fbe9ff']);
     ctx.restore();
   }
 
   function drawChest(ctx, anchor, size, p, quiet) {
-    const fade = smoothstep(0, .14, p) * (1 - smoothstep(.84, 1, p));
+    const fade = smoothstep(0, .1, p) * (1 - smoothstep(.86, 1, p));
     if (fade <= 0) return;
-    const scale = quiet ? 1 : easeBack(clamp(p / .2));
-    const open = quiet ? 1 : smoothstep(.18, .44, p);
-    const w = size * .86;
-    const h = size * .54;
-
+    const land = quiet ? 1 : easeBack(clamp(p / .16));
+    const open = quiet ? 1 : easeBack(smoothstep(.2, .46, p));
     ctx.save();
-    ctx.translate(anchor.x, anchor.y);
-    ctx.scale(scale, scale);
     ctx.globalAlpha = fade;
-
-    const shadow = ctx.createRadialGradient(0, h * .55, 6, 0, h * .55, w * .85);
-    shadow.addColorStop(0, 'rgba(10, 4, 8, 0.72)');
-    shadow.addColorStop(1, 'rgba(10, 4, 8, 0)');
-    ctx.fillStyle = shadow;
-    ctx.beginPath();
-    ctx.ellipse(0, h * .55, w * .82, h * .34, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (open > 0) {
-      const beam = ctx.createRadialGradient(0, -h * .12, 4, 0, -h * .42, w * .86);
-      beam.addColorStop(0, `rgba(255, 248, 186, ${(0.9 * open).toFixed(3)})`);
-      beam.addColorStop(.5, `rgba(255, 196, 68, ${(0.45 * open).toFixed(3)})`);
-      beam.addColorStop(1, 'rgba(255, 160, 32, 0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(-w * .42, -h * .12);
-      ctx.lineTo(-w * .78, -h * 1.45);
-      ctx.lineTo(w * .78, -h * 1.45);
-      ctx.lineTo(w * .42, -h * .12);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    const lidLift = open * h * .52;
-    const lidCurve = mix(h * .48, h * .24, open);
-
-    ctx.fillStyle = '#38160c';
-    ctx.strokeStyle = '#d49a3c';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-w * .48, -h * .08 - lidLift * .55);
-    ctx.quadraticCurveTo(0, -h * .55 - lidLift, w * .48, -h * .08 - lidLift * .55);
-    ctx.lineTo(w * .48, -h * .08);
-    ctx.lineTo(-w * .48, -h * .08);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    const bodyGrad = ctx.createLinearGradient(-w * .5, -h * .1, w * .5, h * .55);
-    bodyGrad.addColorStop(0, '#6b2c15');
-    bodyGrad.addColorStop(.55, '#42180c');
-    bodyGrad.addColorStop(1, '#260c07');
-    ctx.fillStyle = bodyGrad;
-    ctx.strokeStyle = '#f5c763';
-    ctx.lineWidth = 2.4;
-    roundBox(ctx, -w * .48, -h * .1, w * .96, h * .64, 5);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#e7b14c';
-    for (const sx of [-w * .3, w * .3]) {
-      ctx.fillRect(sx - 4, -h * .1, 8, h * .64);
-    }
-
-    const lidGrad = ctx.createLinearGradient(-w * .5, -h * .55 - lidLift, w * .5, -h * .08);
-    lidGrad.addColorStop(0, '#873818');
-    lidGrad.addColorStop(.5, '#f2c15c');
-    lidGrad.addColorStop(1, '#8c5316');
-    ctx.fillStyle = lidGrad;
-    ctx.strokeStyle = '#ffe99d';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-w * .5, -h * .08 - lidLift * .42);
-    ctx.quadraticCurveTo(0, -h * .1 - lidCurve - lidLift, w * .5, -h * .08 - lidLift * .42);
-    ctx.lineTo(w * .46, -h * .08 - lidLift * .16);
-    ctx.quadraticCurveTo(0, -h * .16 - lidLift * .45, -w * .46, -h * .08 - lidLift * .16);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffe283';
-    ctx.strokeStyle = '#6d3e0c';
-    ctx.lineWidth = 1.6;
-    roundBox(ctx, -9, -h * .16, 18, 20, 4);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#2bd484';
-    ctx.beginPath();
-    ctx.arc(0, -h * .16 + 9, 4, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (open > .15) {
-      const coinProgress = quiet ? .6 : smoothstep(.24, .92, p);
-      for (let i = 0; i < 24; i++) {
-        const delay = (i % 6) * .055;
-        const t = clamp((coinProgress - delay) / .72);
-        if (t <= 0) continue;
-        const angle = -Math.PI * .5 + (((i * 29) % 100) / 100 - .5) * 1.65;
-        const speed = w * (.52 + (i % 5) * .16);
-        const cx = Math.cos(angle) * speed * t;
-        const cy = -h * .14 + Math.sin(angle) * speed * t + t * t * h * 1.45;
-        const spinX = Math.max(.22, Math.abs(Math.cos(t * 9 + i)));
-        const cr = 5.5 + (i % 3) * 1.3;
-        const cAlpha = 1 - smoothstep(.78, 1, t);
-
-        ctx.save();
-        ctx.globalAlpha = fade * cAlpha;
-        ctx.translate(cx, cy);
-        ctx.scale(spinX, 1);
-        ctx.fillStyle = '#ffd55e';
-        ctx.strokeStyle = '#9f6114';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(0, 0, cr, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fff8cf';
-        ctx.beginPath();
-        ctx.arc(-cr * .25, -cr * .25, cr * .32, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
+    ctx.translate(anchor.x, anchor.y);
+    Forge.glow(ctx, 0, size * .1, size * .95, ['rgba(14,5,10,.88)', 'rgba(14,5,10,.6)', 'rgba(14,5,10,0)']);
+    Forge.rays(ctx, 0, -size * .12, size * 1.05, quiet ? 0 : p * .5, 14, clamp(open) * .5, true);
+    ctx.translate(0, -(1 - land) * size * .2);
+    Forge.chest(ctx, size, {
+      kind: 'oak',
+      open: Math.max(0, open),
+      unlock: quiet ? 1 : smoothstep(.1, .24, p),
+      heap: .5,
+      light: .6,
+      burst: quiet ? 0 : clamp((p - .28) / .6),
+      count: 13
+    });
     ctx.restore();
   }
 
@@ -1489,7 +852,7 @@ const Evolution = (() => {
       }
     }
     for (const idx of litCols) {
-      drawColumnIgnite(ctx, cols[idx].getBoundingClientRect(), progress, quiet);
+      drawColumnIgnite(ctx, cols[idx], idx, progress, quiet);
     }
 
     const orbCue = list.find(c => c.type === 'orb');
@@ -1501,14 +864,14 @@ const Evolution = (() => {
       orbAnchor = anchors.length
         ? anchors[Math.floor(anchors.length / 2)]
         : { x: gr.left + gr.width * .28, y: gr.top + gr.height * .36, w: gr.width / 5, h: gr.height / 4 };
-      drawOrbHalo(ctx, orbAnchor, orbCue.factor ?? 2, progress, quiet, anchors);
+      drawOrb(ctx, orbAnchor, orbCue.factor ?? 2, progress, quiet, anchors);
     }
 
     const chestCue = list.find(c => c.type === 'chest');
     if (chestCue) {
       const keyCells = [...grid.querySelectorAll('.cell.hit[data-relic="K"]')];
       const fallbackKey = keyCells.length ? keyCells : [...grid.querySelectorAll('.cell[data-relic="K"]')];
-      const size = Math.max(78, Math.min(gr.width * .24, gr.height * .36));
+      const size = Math.max(70, Math.min(gr.width * .3, gr.height * .4));
       let anchor = fallbackKey.length
         ? cellCenter(fallbackKey[Math.floor(fallbackKey.length / 2)])
         : { x: gr.left + gr.width * .5, y: gr.top + gr.height * .62, w: size, h: size };

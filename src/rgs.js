@@ -289,11 +289,22 @@ const JadeRgs = (() => {
         if (completed === this.#active.completed) return;
         const event = String(completed);
         await this.#mutate(async () => {
-          const data = await this.#request('/bet/event', { sessionID: this.#session, event });
+          const data = await this.#checkpoint(event);
           requireResponse(data.event === event);
           this.#active.completed = completed;
         });
       });
+    }
+
+    // Writing the same position twice is harmless, so only this call is repeated after a lost reply.
+    async #checkpoint(event) {
+      for (let attempt = 1; ; attempt++) {
+        try { return await this.#request('/bet/event', { sessionID: this.#session, event }); }
+        catch (error) {
+          if (attempt === 3 || !['NETWORK', 'TIMEOUT'].includes(error.code)) throw error;
+          await new Promise(resolve => setTimeout(resolve, attempt * 400));
+        }
+      }
     }
 
     async finish() {

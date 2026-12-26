@@ -79,11 +79,12 @@ async function normal(b){
  await done();
 }
 async function recover(b){
- let step=0,auths=0;
+ let step=0,auths=0,lost=0;
  const {p,calls,done}=await launch(b,auth,(path,body)=>{
   if(path==='/wallet/authenticate')return ++auths===1?authResult:{...authResult,balance:balance(7500000),round:result(930,500000,String(step))};
   if(path==='/wallet/play')return {balance:balance(7500000),round:result(930)};
   if(path==='/bet/event'){
+   if(body.event==='2'&&!lost++)return {drop:true};
    if(body.event==='4'&&auths===1)return {drop:true};
    step=Number(body.event);return {event:body.event};
   }
@@ -95,7 +96,7 @@ async function recover(b){
  await p.click('#enter');await waitDone(p);
  assert.equal(await text(p,'balance'),'58.95 SC');assert.equal(await text(p,'win'),'51.45 SC');
  assert.equal(await text(p,'cost'),'0.50 SC');
- assert.deepEqual(calls.filter(c=>c.path==='/bet/event').map(c=>c.body.event),['1','2','3','4','4','5','6','7','8','9']);
+ assert.deepEqual(calls.filter(c=>c.path==='/bet/event').map(c=>c.body.event),['1','2','2','3','4','4','4','4','5','6','7','8','9']);
  for(const name of ['/wallet/play','/wallet/end-round'])assert.equal(calls.filter(c=>c.path===name).length,1);
  await done();
 }

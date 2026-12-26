@@ -283,12 +283,24 @@ const Stage = (() => {
     }
   }
   let skipAfter = Infinity, skipped = false;
+  let films = null;
   function skip() {
-    if (canSkip && active && performance.now() >= skipAfter) {
+    if (!canSkip) return;
+    if (films) {
+      films.hurry = true;
+      for (const a of films) a.updatePlaybackRate(3);
+    } else if (active && performance.now() >= skipAfter) {
       skipped = true;
-      LairAudio.stopAll();
+      LairAudio.cut();
       active();
     }
+  }
+  // Reels in motion. A tap on the scene shortens the drop without revealing or changing the result.
+  function rolling(on) { films = on ? [] : null; }
+  function addFilm(animation) {
+    if (!films) return;
+    films.push(animation);
+    if (films.hurry) animation.updatePlaybackRate(3);
   }
   document.addEventListener('click', e => { if (!e.target.closest('button,dialog')) skip(); });
   document.addEventListener('keydown', e => {
@@ -1061,7 +1073,7 @@ const Stage = (() => {
       portrait.classList.add('yield');
       title('VAULT HOARD UNSEALED', 'Ember Vault');
       focusBoard([grid]);
-      await frame(1480, (p, _, b) => {
+      await frame(2100, (p, _, b) => {
         const bow = Math.sin(clamp(p / .78) * Math.PI);
         rig.override = {
           headRot: 10 * bow + 4,
@@ -1096,5 +1108,5 @@ const Stage = (() => {
     };
   }
 
-  return { quiet, present, enterHunt, close, options, watchReel, focusBoard, resetRig, debugMetrics, skipped: () => skipped };
+  return { quiet, present, enterHunt, close, options, rolling, addFilm, watchReel, focusBoard, resetRig, debugMetrics, skipped: () => skipped };
 })();
