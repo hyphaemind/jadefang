@@ -38,6 +38,7 @@ def render(demo):
         compressed[9] = 255
         entries = '<script id="records" type="application/octet-stream">'+base64.b64encode(compressed).decode()+'</script>'
     parts = dict(CSS=text('src/cabinet.css'), MOTIONCSS=text('src/motion.css'), DRAGON=text('art/jadefang.svg'),
+                 CREST=text('art/crest.svg'),
                  ENGINE=text('engine.js'), MOTION=text('src/drawing.js')+'\n'+text('src/motion.js'),
                  EVOLUTION=text('src/evolution.js'), EVOCSS=text('src/evolution.css'), UI=text('src/cabinet.js'),
                  HUDCSS=text('src/hud.css'), AUDIO=text('src/sound.js'), HELP=text('src/guide.js'),

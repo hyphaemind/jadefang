@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 535" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <defs>
+        <linearGradient id="jf-brass" x2="0.22" y2="1">
+          <stop stop-color="#fff9cf"/><stop offset=".23" stop-color="#f5b957"/><stop offset=".47" stop-color="#905028"/><stop offset=".59" stop-color="#ffdf8d"/><stop offset=".68" stop-color="#fff8c6"/><stop offset=".82" stop-color="#d88836"/><stop offset="1" stop-color="#733d23"/>
+        </linearGradient>
+        <linearGradient id="jf-scale" x2=".33" y2="1">
+          <stop stop-color="var(--lit)"/><stop offset=".4" stop-color="var(--hue)"/><stop offset="1" stop-color="var(--shade)"/>
+        </linearGradient>
+        <radialGradient id="jf-velvet"><stop stop-color="var(--shade)"/><stop offset="1" stop-color="#090d18"/></radialGradient>
+        <g id="jf-wing">
+          <path d="M441 134C348 172 205 35 25 14Q75 41 75 89Q122 89 152 145Q206 133 261 195Q318 182 365 229L455 207Z" fill="url(#jf-scale)" stroke="#180d13" stroke-width="15"/>
+          <path d="M50 30Q219 117 442 153L392 220Q351 162 261 195Q234 141 152 145Q140 100 75 89Z" fill="var(--shade)"/>
+          <path d="M33 19Q132 93 401 167Q336 156 258 193Q274 153 401 167Q250 125 153 145Q179 118 246 118Q146 82 75 89Q111 73 145 77Z" fill="url(#jf-scale)"/>
+          <path d="M408 145C304 131 114 28 25 14Q69 31 75 89Q121 85 152 145Q209 132 261 195Q321 178 365 229M74 87Q57 35 25 14C131 17 328 150 408 145M26 14Q166 111 410 162M130 72Q196 113 80 87M153 144Q242 81 336 145M260 194Q308 153 406 160" stroke="url(#jf-brass)" stroke-width="6"/>
+          <path d="M444 110Q356 127 291 68L331 79Q395 95 455 66L428 101Q398 117 371 116Z" fill="url(#jf-brass)" stroke="#361926" stroke-width="4"/>
+          <path d="M409 109L355 94L399 98L440 79Z" fill="var(--shade)"/>
+          <path d="M64 25Q139 44 300 112M170 135Q215 113 286 136M278 187L308 177" stroke="#fff7bd" stroke-width="2.3"/>
+          <path d="M355 165L292 138L324 171L294 168L367 202L425 177Z" fill="url(#jf-brass)" stroke="#301723" stroke-width="3"/>
+          <path d="M386 172L321 147L342 171L317 173L375 193Z" fill="url(#jf-scale)"/>
+        </g>
+        <g id="jf-rail" stroke="url(#jf-brass)">
+          <path d="M448 203Q329 217 123 186L142 208L64 211L108 235L96 250L133 254M440 423Q312 411 98 451L146 417L82 414L107 390L75 371L145 384" stroke-width="5" fill="url(#jf-velvet)"/>
+          <path d="M145 211L369 227M164 414L380 400" stroke-width="2"/>
+          <path d="M88 280L112 313L88 346L64 313Z" fill="url(#jf-scale)" stroke-width="4"/>
+          <path d="M87 285L86 312L67 313Z" fill="#fff8cb" stroke="none"/>
+          <path d="M121 303L134 313L121 323L108 313Z" fill="url(#jf-brass)"/>
+          <path d="M51 297L60 313L51 329L6 313Z" fill="url(#jf-brass)"/>
+          <path d="M459 472Q390 508 286 460Q355 482 437 455L487 480L457 503Z" stroke-width="4" fill="url(#jf-velvet)"/>
+          <path d="M320 470Q371 487 411 475" stroke-width="2"/>
+        </g>
+      </defs>
+      <g class="vanes"><use href="#jf-wing"/><use href="#jf-wing" transform="translate(1000 0) scale(-1 1)"/></g>
+      <g stroke="url(#jf-brass)">
+        <path d="M500 2L540 54L610 21L598 94L640 112L592 145L595 179L500 217L405 179L408 145L360 112L402 94L390 21L460 54Z" fill="url(#jf-scale)" stroke="#251624" stroke-width="12"/>
+        <path d="M500 2L540 54L610 21L598 94L640 112L592 145L595 179L500 217L405 179L408 145L360 112L402 94L390 21L460 54Z" stroke-width="5"/>
+        <circle cx="500" cy="118" r="97" stroke="#321d15" stroke-width="10" fill="url(#jf-brass)"/>
+        <circle cx="500" cy="118" r="88" fill="url(#jf-velvet)" stroke-width="3"/>
+        <circle cx="500" cy="118" r="80" stroke-dasharray="2 9" stroke-width="4"/>
+        <path d="M119 200L342 210L411 190L500 213L589 190L658 210L881 200L846 256L904 313L852 376L887 429L731 422L500 487L269 422L113 429L148 376L96 313L154 256Z" fill="url(#jf-velvet)" stroke-width="4"/>
+        <path d="M160 225Q500 274 840 225M152 403Q500 364 848 403" fill="none" opacity=".52"/>
+        <path d="M200 410Q500 370 800 410L750 435L785 462Q500 434 215 462L250 435Z" fill="url(#jf-velvet)" stroke-width="3"/>
+        <path d="M380 191L500 154L620 191L500 248Z" stroke-width="5" fill="url(#jf-scale)"/>
+        <path d="M500 465L529 490L500 526L471 490Z" fill="url(#jf-scale)" stroke-width="6"/>
+        <path d="M500 471L516 490L500 514L484 490Z" fill="var(--hue)" stroke-width="2"/>
+        <path d="M500 472L499 490L485 490Z" fill="#ffffd9" stroke="none"/>
+      </g>
+      <use href="#jf-rail"/><use href="#jf-rail" transform="translate(1000 0) scale(-1 1)"/>
+    </svg>

@@ -61,12 +61,14 @@ The camera stays fixed. The dragon stands left of the board in landscape and abo
 | Strike | A sword removes a plate over 1,100 ms. | Retain its crack and update strength for the next spin. |
 | Fire / powers | Breath crosses the board in 1,930 ms. Relic effects run for 1,450 ms when present. Plain line highlight: 740 ms. | Show each component and increment the gross counter. |
 | Vault | The last scale breaks. The hall changes to the caldera over 2,400 ms. | Preserve remaining spins; show the gift on the final one. |
-| Settlement | Save completed reveals for active rounds. After settlement, profitable hunts get a 1,450 ms finale. | Show the signed net, enable the receipt and wait for manual input. |
+| Hunt entry | Only the opening sword award reveals the free-spin count and next line multiplier for 1,950 ms. | Begin the first free spin. The vault extension does not repeat this introduction. |
+| Settlement | Save completed reveals for active rounds. After settlement, only a positive net can show a crest. A hunt below 10× gets 1,650 ms; 10× and 25× get 2,350 ms; 50×, 100× and the loaded maximum get 3,050 ms. Single spins below 10× stay on the board. | Show the signed net, unlock the journal and wait for manual input. |
+| Journal | Tap Win to inspect the accepted amount, total, net and individual recorded spins. | Closing the journal restores the same board, balance and next amount. |
 
 Fast presentation, reduced motion and skipping never change the book. A recorded reveal can be restored after a lost checkpoint without initiating a new play. See the [connected client contract](../../../docs/RGS.md) for wallet units, replay and recovery.
 
 ## Audio
 
-Original Web Audio effects unlock on a gesture. There is no music bed. The launch and individual reel stops lead into sword impact, breath and relic sounds. The vault opening and final gift have distinct cues. Larger counts tick; a non-positive net uses a neutral ending. Mute persists across reloads when local storage is available. Skipping or hiding the page stops active voices.
+Original Web Audio effects unlock on a gesture. There is no music bed. The launch and individual reel stops lead into sword impact, breath and relic sounds. The vault opening and final gift have distinct cues. Larger counts tick. Line chimes wait until the cumulative return exceeds the accepted amount. A non-positive net uses a neutral ending. Mute persists across reloads when local storage is available. Skipping or hiding the page stops active voices.
 
 [Build and test](../../../docs/BUILD.md) · [Verification report](../../../docs/math-0.6.0.json) · [Operator artwork](../../../docs/MEDIA.md)

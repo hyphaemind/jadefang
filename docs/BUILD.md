@@ -9,6 +9,7 @@ From the repository root, use Python 3.12 and Node 22 or later. `build.py` uses 
 ```sh
 npm ci --ignore-scripts
 python build.py
+python check_packages.py
 npm test
 node deck-stats.cjs
 npx playwright-core install chromium
@@ -26,7 +27,9 @@ Alternatively, set `EDGE` to an absolute Chrome or Edge executable path instead 
 
 Tap the play amount to open the level grid, or use the adjacent arrows to move one level at a time. Neither action starts a round. Escape cancels the picker. Where enabled, the Space shortcut starts a round only on Spin or the page background. Focused controls keep their own keyboard actions. The previous result and receipt retain the original cost. Amount controls are locked during playback and absent from read-only replay. The return, maximum and demo notice are on page five of Game rules, not on the entrance screen.
 
-The default demo samples with replacement from 4,096 recordings using its own calibrated weights. Both the RTP and maximum in the help panel describe the loaded build. The public subset reaches **117.8×**, not the full table's **1,164.2×**. Its vault records contain only 6× and 15× gifts. Reloading resets the virtual balance. Add `?hunt=2` (zero), `?hunt=8` (0.9×), `?hunt=66` (line and fire), `?hunt=46` (free spins), `?hunt=930` (vault) or `?hunt=2774` (demo peak) to force the first recording only. This is not server replay.
+The default demo samples with replacement from 4,096 recordings using its own calibrated weights. Both the RTP and maximum in the help panel describe the loaded build. The public subset reaches **117.8×**, not the full table's **1,164.2×**. Its vault records contain only 6× and 15× gifts. Reloading resets the virtual balance. Add `?hunt=2` (zero), `?hunt=8` (0.9×), `?hunt=65` (24× single spin), `?hunt=66` (line and fire), `?hunt=46` (free spins), `?hunt=930` (vault) or `?hunt=2774` (demo peak) to force the first recording only. This is not server replay.
+
+Tap **Win** after a round to see its original play amount, total and signed net. The opening spin, free spins and vault gift are separate contributions to that total. Select a spin number to inspect its recorded board and awards. Arrow keys turn pages; Escape closes the journal. Changing the next play amount never changes a past receipt.
 
 ## Public math reproduction
 
@@ -54,6 +57,9 @@ On Windows use `py -3.12` and activate `.venv/Scripts/activate` in Git Bash. Do 
 - `test.cjs` reconciles each award and the end of all 4,096 demo recordings. `test-demo.cjs` checks both edges of every weighted interval and a single debit/credit cycle.
 - `test-rgs.cjs` checks the [wallet and replay adapter](RGS.md). `test-engine.cjs` intercepts every network request, including an interrupted free-spin feature, resume, two viewings of one replay and a full-table maximum outside the demo.
 - `test-browser.cjs` measures 17 emulated viewports, plus a 400 × 225 social round with fallback fonts. It checks label overflow and keeps the digits of each amount on one line. `test-motion.cjs` rotates the viewport during a hunt, checks the sound graph and mute persistence, and switches to reduced motion in flight. No test initiates a transaction on a remote wallet.
+- `test-journal.cjs` checks recorded boards, winning cells, jump targets, navigation and signed totals. `test-crest.cjs` checks the free-spin announcement, awards, locked controls and absence of celebration on net losses or break-even.
+- `check_packages.py` compares the three ZIPs to `SHA256SUMS`, then checks each member against the freshly built Engine client, math report or operator art. Run it after building. A valid checksum alone does not rule out a stale client.
+- `motion`: the crest uses the presentation clock, respects the OS motion setting and releases the overlay on interruption. Its amount is the same gross total as **Win**, not a second credit.
 - `css-layout`: the compact dock uses its own grid proportions so wider labels fit without moving the reels.
 - `dialog` and `responsive-design` guide choices: native modal focus and Escape handling, buttons kept reachable in compact layouts, and multi-page information rather than scrolling the game frame.
 - `.github/workflows/verify.yml` rebuilds the clients and full package without publishing. The public demo is still served from `main` at the repository root.

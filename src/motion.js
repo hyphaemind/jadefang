@@ -312,27 +312,89 @@ const Stage = (() => {
     }, () => portrait.classList.remove('charge'));
   }
 
-  async function finale(ending, label) {
-    const win = ending.victory;
-    title(win ? 'ARMOR SHATTERED' : 'THE KEEP STANDS', win ? 'Dragon Tamed' : 'Hunt Over');
-    seal.querySelector('b').textContent = label;
-    LairAudio.play(win?'finish':'hold');
-    portrait.classList.add(win ? 'yield' : 'guard');
-    await frame(1450, (p, t, b) => {
-      const point = center(grid, b);
-      const opacity = clamp(p * 6) * clamp((1 - p) * 6);
-      if (win) {
-        const size = Math.min(point.w * .29, point.h * .31);
-        const anchor = { x: point.x, y: point.y + point.h * .26 };
-        rune(anchor, size * (.68 + .32 * ease(clamp(p * 2))), t / 1000, .44 * opacity);
-        for (let i = 0; i < 32; i++) {
-          const a = i * 2.4 + p * .65, radius = size * (.75 + .5 * p + i % 4 * .12);
-          star(anchor.x + radius * Math.cos(a), anchor.y + radius * Math.sin(a), 2 + i % 5,
-            i % 3 ? '#ffcf82' : '#b4ffe0', opacity);
-        }
+  const crest = $('#crest'), regalia = crest.querySelector('.regalia');
+  const rays = crest.querySelector('.beams'), vanes = regalia.querySelector('.vanes');
+  const shower = crest.querySelector('canvas'), ink = shower.getContext('2d');
+  const ranks = [
+    [Math.round(config.max * 100), 'peak', config.demo ? 'Demo maximum' : 'Maximum win', 'C'],
+    [10000, 'dragon', 'Dragon win', 'C'],
+    [5000, 'mythic', 'Mythic win', 'T'],
+    [2500, 'royal', 'Royal win', 'O'],
+    [1000, 'big', 'Big win', 'E'],
+    [0, 'hunt', 'Hunt total', 'S']
+  ];
+
+  function scatter(p, award) {
+    if (!ink) return;
+    const w = innerWidth, h = innerHeight, radius = Math.min(w,h) * .016;
+    if (shower.width !== w || shower.height !== h) { shower.width = w; shower.height = h; }
+    ink.clearRect(0,0,w,h);
+    for (let i=0; i<(award ? 84 : 48); i++) {
+      const u = (p * (.7 + i%5 * .09) + i*.618) % 1, a = i*1.93;
+      const x = w*(.5 + Math.cos(a)*(.16 + u*.46)), r = radius*(.35 + i%7*.14);
+      const alpha = Math.sin(Math.PI*u);
+      if (award && i%3===0) {
+        const y = h*(u*1.3-.14) - r*4*Math.sin(a+p*5);
+        ink.save();
+        ink.translate(x,y); ink.rotate(a+p*4); ink.scale(.15+.85*Math.abs(Math.cos(a+p*13)),1);
+        ink.globalAlpha = alpha;
+        ink.beginPath(); ink.arc(0,0,r,0,Math.PI*2);
+        ink.fillStyle = '#e3932c'; ink.fill();
+        ink.lineWidth = r*.22; ink.strokeStyle = '#ffe190'; ink.stroke();
+        drawStar(ink,0,0,r*.87,'#fff5b9',alpha); ink.restore();
+      } else {
+        const y = h*(.5 + Math.sin(a)*(.1 + .56*u));
+        drawStar(ink,x,y,r*1.45,i%2 ? '#ffdd90' : '#d2fff3',alpha);
       }
-      showTitle(b, opacity);
-    }, () => portrait.classList.remove('yield', 'guard'));
+    }
+  }
+
+  async function emblem(phase, tier, icon, title, amount, note, duration, sound) {
+    if (skipped || document.hidden) return;
+    LairAudio.play(sound);
+    if (quiet()) return;
+    const award = phase === 'award';
+    crest.dataset.phase = phase; crest.dataset.tier = tier;
+    regalia.querySelector('i').className = icon;
+    const labels = [...regalia.querySelectorAll('strong,b,small')];
+    [title, amount, note].forEach((s,i) => { labels[i].textContent=s; labels[i].style.fontSize=''; });
+    crest.style.opacity = '0'; crest.hidden = false;
+    for (const el of labels) {
+      if (el.scrollWidth > el.clientWidth) {
+        const fit = parseFloat(getComputedStyle(el).fontSize) / el.scrollWidth;
+        el.style.fontSize = `${fit * 68}cqi`;
+      }
+    }
+    skipAfter = performance.now() + 400;
+    await frame(duration, p => {
+      const reveal = clamp(p*4.4), exit = clamp((p-.83)/.17);
+      const scale = .76 + .24*ease(reveal) + .065*Math.sin(reveal*Math.PI) - .09*exit**2;
+      crest.style.opacity = clamp(p*8) * (1-exit**2);
+      regalia.style.transform = `translateY(${(1-ease(reveal))*9 + .6*Math.sin(6*p)}%) scale(${scale})`;
+      vanes.style.transform = `scaleX(${.35+.65*ease(clamp(p*3.3))})`;
+      rays.style.transform = `rotate(${p*16}deg)`;
+      scatter(p, award);
+    }, () => {
+      crest.hidden = true; crest.style.opacity = '0';
+      shower.width = shower.height = 1;
+    });
+  }
+
+  function enterHunt(spins, multiplier) {
+    return emblem('entry','hunt','S','Dragon hunt',`${spins} free spins`,`${multiplier}× lines · Break scales`,1950,'hold');
+  }
+
+  async function close(ending, label, freeSpins) {
+    const [,tier,title,icon] = ranks.find(([floor]) => ending.marks >= floor);
+    if (tier === 'hunt' && !freeSpins) return;
+    const note = freeSpins ? `${freeSpins} free spins · ${ending.victory ? 'Vault opened' : 'Hunt over'}` : `${ending.marks/100}× play amount`;
+    const pose = ending.victory ? 'yield' : 'guard';
+    if (freeSpins) portrait.classList.add(pose);
+    try {
+      await emblem('award',tier,icon,title,label,note,tier==='hunt'?1650:ending.marks>=5000?3050:2350,tier==='hunt'?'hold':'finish');
+    } finally {
+      portrait.classList.remove(pose);
+    }
   }
 
   async function present(res, cues) {
@@ -403,11 +465,5 @@ const Stage = (() => {
     }
   }
 
-  async function close(ending,label) {
-    if(skipped || document.hidden)return;
-    if(quiet()){LairAudio.play(ending.victory?'finish':'hold');return;}
-    await finale(ending,label);
-  }
-
-  return { quiet, present, close, options, skipped:()=>skipped };
+  return { quiet, present, enterHunt, close, options, skipped:()=>skipped };
 })();

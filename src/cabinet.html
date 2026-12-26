@@ -30,7 +30,7 @@
   </div>
 </dialog>
 <dialog id="book" aria-label="Hunt guide">
-  <div class="book-head"><strong id="chapter"></strong><button class="exit" aria-label="Close guide">×</button></div>
+  <div class="book-head"><strong id="chapter" aria-live="polite" aria-atomic="true"></strong><button class="exit" aria-label="Close guide">×</button></div>
   <div id="paper"></div>
   <div class="book-nav"><button id="previous" aria-label="Previous page">‹</button><span id="pageNo"></span><button id="next" aria-label="Next page">›</button></div>
 </dialog>
@@ -47,7 +47,7 @@
     <button id="rules" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5q4-2 8 1 4-3 8-1v14q-4-2-8 1-4-3-8-1zM12 6v14"/></svg></button>
     <div class="value" id="wallet"><small id="balanceName">Balance</small><b id="balance"></b></div>
     <div id="amountBox"><div class="value amount-value"><small id="amountName">Play<span> amount</span></small><b id="cost"></b><button id="level" aria-haspopup="dialog" aria-controls="picker" aria-label="Play amount"></button></div><div class="steps"><button id="higher" aria-label="Increase play amount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button id="lower" aria-label="Decrease play amount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></div>
-    <button class="value" id="receipt" title="Round details" aria-label="Round details"><small>Win</small><b id="win"></b></button>
+    <button class="value" id="receipt" aria-haspopup="dialog" aria-controls="book" title="Round details" aria-labelledby="winLabel win"><small id="winLabel">Win</small><b id="win"></b></button>
     <div class="value" id="remaining"><small>Free</small><b id="spins"></b></div>
     <button id="spin" class="gold"><span>Spin</span></button>
   </div>
@@ -57,6 +57,14 @@
   </div>
   <span id="sessionInfo" hidden></span>
 </main>
+<div id="crest" hidden aria-hidden="true">
+  <div class="beams"></div>
+  <canvas></canvas>
+  <div class="regalia">
+    @@CREST@@
+    <i></i><strong></strong><b data-value></b><small></small>
+  </div>
+</div>
 @@RECORDS@@
 <script>
 'use strict';

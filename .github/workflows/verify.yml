@@ -37,6 +37,7 @@ jobs:
           npm test
           cp index.html "$RUNNER_TEMP/recorded.html"
           python build.py
+          python check_packages.py
           node test-browser.cjs "file://$RUNNER_TEMP/recorded.html"
           npm run test:browser
       - name: Recreate the full package and check against the release report

@@ -1,4 +1,23 @@
 .plate > svg { display: block; width: 100%; height: 100%; }
+#crest{--lit:#bffff0;--hue:#14ba89;--shade:#083435;--aura:#00df9f64;position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 43%,var(--aura),#060614ab 62%,#04030cdd);pointer-events:auto}
+#crest[data-tier=royal]{--lit:#ffdbf8;--hue:#bd4ac9;--shade:#3d1855;--aura:#c466fa70}
+#crest[data-tier=mythic]{--lit:#fff5b7;--hue:#e74919;--shade:#591e21;--aura:#f7632969}
+#crest[data-tier=dragon],#crest[data-tier=peak]{--lit:#fff6b6;--hue:#f9af2b;--shade:#0c3940;--aura:#ff9d3080}
+#crest[data-tier=peak]{--hue:#11e9b6;--shade:#2c153a;--aura:#ffdb5c99}
+#crest .beams{position:absolute;width:150vmax;aspect-ratio:1;background:repeating-conic-gradient(transparent 0 5deg,var(--aura) 9deg,transparent 12deg 17deg);mask-image:radial-gradient(closest-side,#000 10%,transparent 70%);opacity:.68}
+#crest canvas{position:absolute;width:100%;height:100%;inset:0}
+.regalia{position:relative;container-type:inline-size;width:min(94vw,124dvh,1350px);aspect-ratio:1000/535;filter:drop-shadow(0 8px 10px #080309c9);text-align:center;user-select:none}
+.regalia svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.regalia .vanes{transform-origin:50% 34%}
+.regalia i{position:absolute;inset:5% 42% auto;height:28%;background:var(--img) center/contain no-repeat;filter:drop-shadow(0 0 1.4cqi var(--aura)) drop-shadow(0 3px 3px #000a)}
+.regalia strong,.regalia [data-value],.regalia small{position:absolute;top:37%;left:15%;width:70%;line-height:1;white-space:nowrap;transform:translateY(-50%);color:#fff0c2}
+.regalia strong{font:900 4.65cqi/1 var(--display);text-transform:uppercase;letter-spacing:.025em;filter:drop-shadow(0 .4cqi .24cqi #120c10);text-shadow:0 0 .7cqi #160d0c,0 0 1.8cqi #120605}
+.regalia [data-value]{top:58%;font:900 14cqi/1 Georgia,serif;letter-spacing:-.035em;color:#ffdf94;background:linear-gradient(#fff2bc 5%,#fffbdc 30%,#ffd075 51%,#f69e30 57%,#fff2b8 80%,#ffb138);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .38cqi #643016) drop-shadow(0 .4cqi #2d1513) drop-shadow(0 .7cqi .7cqi #08030e);font-variant-numeric:tabular-nums}
+.regalia small{top:80%;font:700 max(10px,2.55cqi)/1 var(--ui);color:#fff3cc;text-shadow:0 2px 2px #000}
+#crest[data-phase=entry] [data-value]{font-size:11.5cqi}
+@media(orientation:portrait){.regalia{width:min(96vw,1000px)}.regalia small{font-size:3.55cqi}.regalia strong{font-size:5.6cqi}}
+@media(prefers-reduced-motion:reduce){#crest{display:none}}
+
 
 #magic {
   position: absolute;

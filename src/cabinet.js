@@ -127,14 +127,14 @@
     let done=marks-res.total;
     const list=Ledger.parts(res);
     for(const p of list){
-      if(!Stage.skipped()){
-        if(p.symbol)LairAudio.play('line',p.symbol);
-        if(p.name==='Ember Vault')LairAudio.play('gift');
-      }
       const amount=Ledger.scale(accepted,done+p.marks)-Ledger.scale(accepted,done);
       say(p.name,'+'+fmt(amount));
       await count(done,done+p.marks,(fast?175:365)+(p.marks>=1000?(fast?180:550):0));
       done+=p.marks;
+      if(!document.hidden&&!Stage.skipped()&&Ledger.scale(accepted,done)>accepted){
+        if(p.symbol)LairAudio.play('line',p.symbol);
+        if(p.name==='Ember Vault')LairAudio.play('gift');
+      }
       if(!document.hidden&&!Stage.skipped())await wait(Stage.quiet()?65:fast?105:210);
     }
     display(armor,free,marks);
@@ -142,7 +142,8 @@
       const title=res.freeAward?(armor?'Dragon hunt':'Ember Vault'):res.damage?'Blade Strike':list.length?'Spin total':'No match';
       const extra=res.freeAward?`+${res.freeAward} free · `:list.length?`${fmt(Ledger.scale(accepted,res.total))} · `:'';
       say(title,extra+config.rules.multipliers[3-armor]+'× lines');
-      if(!document.hidden)await wait(Stage.quiet()?100:fast?220:res.damage?780:390);
+      if(!res.usedFree&&res.freeAward&&!Stage.quiet())await Stage.enterHunt(res.freeAward,config.rules.multipliers[3-armor]);
+      else if(!document.hidden)await wait(Stage.quiet()?100:fast?220:res.damage?780:390);
     }
   }
   function fail(e,allowReturn=false){
@@ -179,7 +180,7 @@
       const delay=(client.jurisdiction.minimumRoundDuration||0)-(performance.now()-before);
       if(delay>0)await wait(delay);
       if(!replay){await client.finish();net+=delta;update();}
-      if(turns.length>1 && delta>0 && round.completed<turns.length)await Stage.close(ending,fmt(gross));
+      if(delta>0 && round.completed<turns.length)await Stage.close(ending,fmt(gross),turns.length-1);
       else if(delta<=0)LairAudio.play('neutral');
       const result=ending.victory?'Vault opened':turns.length>1?'Hunt over':gross?'Round complete':'No match';
       say(replay?`Replay · ${times(ending.marks)}`:result,replay?`Win ${fmt(gross)}`:`Round net: ${delta>0?'+':''}${fmt(delta)}`);
