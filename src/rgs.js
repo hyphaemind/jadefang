@@ -1,6 +1,7 @@
 const JadeRgs = (() => {
   const hostPattern = /^rgs[a-z0-9-]{0,55}\.(?:engine\.io|stake-engine\.com)$/i;
-  const currencyCode = /^[A-Z]{3,5}$/;
+  const currencyCode = /^(?=.*[A-Z])[A-Z0-9]{2,6}$/;
+  const safeMaxMarks = 116420n;
   const codes = Object.freeze({
     ERR_VAL: 'The session or request is invalid. Reopen the game.',
     ERR_IPB: 'There is not enough balance for this round.',
@@ -60,7 +61,8 @@ const JadeRgs = (() => {
 
   function getConfig(config) {
     requireResponse(record(config) && Array.isArray(config.betLevels) && config.betLevels.length > 0 &&
-      config.betLevels.every(stake) && config.betLevels.includes(config.defaultBetLevel));
+      config.betLevels.every(level => stake(level) && BigInt(level) * safeMaxMarks / 100n <= BigInt(Number.MAX_SAFE_INTEGER)) &&
+      config.betLevels.includes(config.defaultBetLevel));
     if (config.minBet !== undefined) {
       requireResponse(micros(config.minBet) && config.betLevels.every(level => level >= config.minBet));
     }

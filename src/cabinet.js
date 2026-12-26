@@ -13,8 +13,9 @@
   const picker=$('picker'), amounts=$('amounts');
   const fmt=n=>Ledger.money(n,client.currency,client.social);
   const times=n=>`${Number((n/100).toFixed(2))}×`;
+  const maxMarks=Math.round(config.max*100);
   const opened=performance.now();
-  let busy=false,fast=false,locked=false,round=null,turns=[],accepted=0,net=0,pending=null;
+  let busy=false,fast=false,locked=false,round=null,turns=[],accepted=0,net=0,pending=null,tierIdx=0;
   const replay=client.replay;
   if(replay)$('loading').textContent='Loading replay…';
   const pools=Object.fromEntries(Object.entries(config.rules.weights).map(([mode,weights])=>[mode,Object.entries(weights).map(([key,n])=>key.repeat(n)).join('')]));
@@ -34,11 +35,28 @@
     const el=$(key);el.classList.remove('wrap');el.textContent=text;fit(el);
   }
   function say(a,b=''){
+    $('detail').removeAttribute('data-net');
     value('verdict',a);value('detail',b);
+  }
+  function markWinTier(marks){
+    const el=$('win');
+    const tier=marks>=maxMarks?'peak':marks>=10000?'dragon':marks>=5000?'mythic':marks>=2500?'royal':marks>=1000?'big':'';
+    if(tier)el.dataset.tier=tier;else el.removeAttribute('data-tier');
   }
   function display(armor,free,marks){
     $('spins').textContent=free;
-    tiers.forEach((el,i)=>el.classList.toggle('current',i===3-armor));
+    const idx=3-armor;
+    tiers.forEach((el,i)=>{
+      el.classList.toggle('current',i===idx);
+      el.classList.toggle('cleared',i<idx);
+      if(i===idx&&idx>tierIdx){
+        el.classList.remove('tier-up');
+        void el.offsetWidth;
+        el.classList.add('tier-up');
+      }
+    });
+    tierIdx=idx;
+    markWinTier(marks);
     value('win',fmt(Ledger.scale(accepted,marks)));
   }
   function update(){
@@ -75,6 +93,7 @@
   function restore(last){
     clear();
     const state=last?.result.next??{armor:3,free:0,marks:0};
+    if(!last){tierIdx=0;Stage.resetRig?.();}
     if(last){paint(last.board);highlight(last.result);}
     Evolution.setVault(!state.armor);Evolution.setArmor(state.armor);
     display(state.armor,state.free,state.marks);
@@ -97,14 +116,16 @@
           const shell=document.createElement('div'),film=document.createElement('div');shell.className='strip-shell';shell.setAttribute('aria-hidden','true');film.className='film';shell.append(film);
           film.innerHTML=ids.map(k=>`<div class="film-cell" style="height:${step}px">${glyph(k)}</div>`).join('');col.classList.remove('lock');col.append(shell);
           const move=y=>`translate3d(0,${y}px,0)`;
-          const a=film.animate([{transform:move(-distance),offset:0},{transform:move(-distance-8),offset:.09,easing:'cubic-bezier(.4,0,.76,.56)'},{transform:move(-step*2.9),offset:.67,easing:'cubic-bezier(.12,.6,.32,1)'},{transform:move(5),offset:.93},{transform:move(0)}],{duration:(670+c*125)/multiple,fill:'both'});
+          const a=film.animate([{transform:move(-distance),offset:0},{transform:move(-distance-10),offset:.09,easing:'cubic-bezier(.4,0,.76,.56)'},{transform:move(-step*2.9),offset:.66,easing:'cubic-bezier(.12,.6,.32,1)'},{transform:move(7),offset:.91,easing:'cubic-bezier(.22,.9,.36,1)'},{transform:move(-1.5),offset:.96},{transform:move(0)}],{duration:(670+c*125)/multiple,fill:'both'});
           await a.finished.catch(()=>{});shell.remove();
         }
       }
       renderCol(c,board);col.classList.add('lock');
+      Stage.watchReel?.(col,c);
       if(!Stage.quiet()&&!document.hidden)LairAudio.play('stop',c);
     }));
     highlight(res);
+    Stage.focusBoard?.(document.querySelectorAll('.cell.hit,.cell.flame'));
   }
   async function count(from,to,ms){
     const start=performance.now();let last=0;
@@ -112,10 +133,12 @@
       const elapsed=performance.now()-start;
       if(elapsed>=ms)break;
       const step=Ledger.progress(from,to,1-(1-elapsed/ms)**3);
+      markWinTier(step);
       $('win').textContent=fmt(Ledger.scale(accepted,step));
       if(elapsed-last>95&&to-from>=500){LairAudio.play('tick',elapsed/ms);last=elapsed;}
       await wait(20);
     }
+    markWinTier(to);
     value('win',fmt(Ledger.scale(accepted,to)));
   }
   async function present({board,result:res,cues},i){
@@ -133,7 +156,7 @@
       done+=p.marks;
       if(!document.hidden&&!Stage.skipped()&&Ledger.scale(accepted,done)>accepted){
         if(p.symbol)LairAudio.play('line',p.symbol);
-        if(p.name==='Ember Vault')LairAudio.play('gift');
+        if(p.name==='Ember Vault')LairAudio.play('gift',p.marks);
       }
       if(!document.hidden&&!Stage.skipped())await wait(Stage.quiet()?65:fast?105:210);
     }
@@ -171,7 +194,7 @@
       turns=Ledger.unpack(round.events);accepted=round.amount;
       restore(turns[round.completed-1]);update();
       for(let i=round.completed;i<turns.length;i++){
-        if(document.hidden)await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}));
+        while(document.hidden)await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}));
         await present(turns[i],i);
         if(!replay)await client.save(i+1);
       }
@@ -184,6 +207,7 @@
       else if(delta<=0)LairAudio.play('neutral');
       const result=ending.victory?'Vault opened':turns.length>1?'Hunt over':gross?'Round complete':'No match';
       say(replay?`Replay · ${times(ending.marks)}`:result,replay?`Win ${fmt(gross)}`:`Round net: ${delta>0?'+':''}${fmt(delta)}`);
+      if(!replay)$('detail').dataset.net=delta>0?'pos':delta<0?'neg':'even';
     }catch(e){
       const recoverable=['ERR_IPB','INVALID_AMOUNT'].includes(e.code);
       say(recoverable?'Choose an amount':'Round interrupted');

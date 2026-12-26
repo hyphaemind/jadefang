@@ -91,6 +91,14 @@ main {
 .portrait[data-armor="0"] #iris stop:nth-child(3) { stop-color: #ff9c29; }
 .portrait[data-armor="0"] #iris stop:last-child { stop-color: #c43018; }
 
+.portrait[data-armor="0"] #wyrm-throat-fire,
+.portrait.hurt-2 #wyrm-throat-fire,
+.portrait.hurt-3 #wyrm-throat-fire,
+.portrait.breach #wyrm-throat-fire,
+body.vault .portrait:not(.charge) #wyrm-throat-fire {
+  filter: hue-rotate(-118deg) saturate(1.9) brightness(1.25);
+}
+
 .portrait[data-armor="2"] #wyrm-wing {
   filter: saturate(1.06) brightness(1.06) sepia(.12) hue-rotate(-8deg) drop-shadow(0 0 4px #ff833840);
 }
@@ -210,9 +218,9 @@ body.vault .strip-shell {
 }
 
 body.vault #grid .cell.hit {
-  border-color: #fff0a8 !important;
-  background: radial-gradient(ellipse at 50% 58%, #9b471b, #561d14 66%, #2c0c0a) !important;
-  box-shadow: inset 0 0 16px #ffb74d75, 0 0 8px #ffaa3b45;
+  border-color: var(--hit-border, #fff0a8);
+  background: radial-gradient(ellipse at 50% 58%, var(--hit-core, #9b471b), var(--hit-edge, #561d14) 68%, #260a09);
+  box-shadow: inset 0 0 18px var(--hit-glow, #ffb74d75), 0 0 8px #ffaa3b45;
 }
 
 body.vault .dock {
@@ -251,7 +259,8 @@ body.vault #spin {
 }
 
 .evo-sweep-canvas,
-.evo-relics-canvas {
+.evo-relics-canvas,
+.evo-hoard-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -262,6 +271,10 @@ body.vault #spin {
 
 .evo-relics-canvas {
   z-index: 65;
+}
+
+.evo-hoard-canvas {
+  z-index: 66;
 }
 
 .evo-sweep-title {

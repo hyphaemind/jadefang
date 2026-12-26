@@ -57,10 +57,10 @@ The camera stays fixed. The dragon stands left of the board in landscape and abo
 
 | State | Trigger and motion | Next state |
 | --- | --- | --- |
-| Reveal | Five staggered strips, 670–1,170 ms each. Only the recorded board can land. | Highlight the winning rows and fire symbols. |
-| Strike | A sword removes a plate over 1,100 ms. | Retain its crack and update strength for the next spin. |
-| Fire / powers | Breath crosses the board in 1,930 ms. Relic effects run for 1,450 ms when present. Plain line highlight: 740 ms. | Show each component and increment the gross counter. |
-| Vault | The last scale breaks. The hall changes to the caldera over 2,400 ms. | Preserve remaining spins; show the gift on the final one. |
+| Reveal | Five staggered strips, 670–1,170 ms each. Only the recorded board can land. Jadefang tracks stopping columns and winning symbols with articulated gaze, neck and jaw motion. | Highlight the winning rows with symbol-specific animations and fire symbols. |
+| Strike | A sword targets and shatters the active scale plate (1st, 2nd or final breach) over 1,080–1,320 ms with escalating localized recoil, jaw roar and shards. | Retain its crack and update strength for the next spin. |
+| Fire / powers | Open-jaw emerald Dragonfire crosses the board along the snout's world-space vector in 1,930 ms and ignites visible crowns. Relic effects run for 1,450 ms when present. Plain line highlight: 740 ms. | Show each component and increment the gross counter. |
+| Vault | The last scale breaks. Jadefang breaches the hall with a wing blast into the caldera over 2,400 ms; the final vault spin reveals the Ember Vault hoard reliquary over 1,480 ms. | Preserve remaining spins; deliver the gift on the final one. |
 | Hunt entry | Only the opening sword award reveals the free-spin count and next line multiplier for 1,950 ms. | Begin the first free spin. The vault extension does not repeat this introduction. |
 | Settlement | Save completed reveals for active rounds. After settlement, only a positive net can show a crest. A hunt below 10× gets 1,650 ms; 10× and 25× get 2,350 ms; 50×, 100× and the loaded maximum get 3,050 ms. Single spins below 10× stay on the board. | Show the signed net, unlock the journal and wait for manual input. |
 | Journal | Tap Win to inspect the accepted amount, total, net and individual recorded spins. | Closing the journal restores the same board, balance and next amount. |

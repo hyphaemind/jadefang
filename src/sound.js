@@ -326,36 +326,52 @@ const LairAudio = (() => {
     addNoise(v, v.gain, { t: t + 0.006, filterType: 'bandpass', fq0: 390 * p, q: 1.4, attack: 0.006, peak: 0.08, decay: 0.11 });
   }
 
-  function cueStrike(v, t) {
-    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 3400, fq1: 1050, q: 2.4, attack: 0.003, peak: 0.17, decay: 0.06 });
-    const hitT = t + 0.026;
-    addOsc(v, v.gain, { t: hitT, type: 'sine', f0: 168, f1: 44, attack: 0.002, peak: 0.27, decay: 0.14 });
-    addNoise(v, v.gain, { t: hitT, filterType: 'bandpass', fq0: 920, fq1: 340, q: 1.5, attack: 0.002, peak: 0.22, decay: 0.14 });
-    const partials = [740, 1142, 1695];
+  function cueStrike(v, t, value) {
+    const tier = clamp(Math.round(Number(value) || 1), 1, 3);
+    const hitT = t + 0.024;
+    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 3600 - tier * 350, fq1: 1100 - tier * 150, q: 2.3, attack: 0.003, peak: 0.16 + tier * 0.02, decay: 0.055 + tier * 0.01 });
+    addOsc(v, v.gain, { t: hitT, type: 'sine', f0: 175 - tier * 14, f1: 48 - tier * 5, attack: 0.002, peak: 0.25 + tier * 0.03, decay: 0.13 + tier * 0.055 });
+    addNoise(v, v.gain, { t: hitT, filterType: 'bandpass', fq0: 980 - tier * 120, fq1: 360 - tier * 40, q: 1.4, attack: 0.002, peak: 0.2 + tier * 0.025, decay: 0.14 + tier * 0.04 });
+    const partials = tier === 1 ? [820, 1290, 1920] : tier === 2 ? [660, 1020, 1540] : [520, 780, 1170, 1760];
     for (let i = 0; i < partials.length; i++) {
-      addOsc(v, v.gain, { t: hitT, type: 'triangle', f0: partials[i], attack: 0.002, peak: 0.075 / (i + 1), decay: 0.34 - i * 0.06 });
+      addOsc(v, v.gain, { t: hitT, type: 'triangle', f0: partials[i], attack: 0.002, peak: (0.075 + tier * 0.01) / (i + 1), decay: 0.32 + tier * 0.06 - i * 0.05 });
     }
-    addNoise(v, v.gain, { t: hitT + 0.02, filterType: 'lowpass', fq0: 950, fq1: 280, q: 0.8, attack: 0.015, peak: 0.1, decay: 0.3 });
+    if (tier === 1) {
+      addNoise(v, v.gain, { t: hitT + 0.03, filterType: 'highpass', fq0: 2200, q: 1.2, attack: 0.012, peak: 0.08, decay: 0.18 });
+    } else if (tier === 2) {
+      addOsc(v, v.gain, { t: hitT + 0.04, type: 'sawtooth', f0: 118, f1: 68, attack: 0.025, peak: 0.07, decay: 0.32 });
+      addNoise(v, v.gain, { t: hitT + 0.03, filterType: 'lowpass', fq0: 840, fq1: 240, q: 0.9, attack: 0.018, peak: 0.12, decay: 0.36 });
+    } else {
+      addOsc(v, v.gain, { t: hitT + 0.03, type: 'sawtooth', f0: 108, f1: 46, attack: 0.035, peak: 0.1, decay: 0.52 });
+      addOsc(v, v.gain, { t: hitT + 0.04, type: 'triangle', f0: 162, f1: 72, attack: 0.04, peak: 0.09, decay: 0.48 });
+      addNoise(v, v.gain, { t: hitT + 0.03, filterType: 'bandpass', fq0: 680, fq1: 210, q: 1.2, attack: 0.03, peak: 0.16, decay: 0.55 });
+      addNoise(v, v.gain, { t: hitT + 0.05, crackle: true, filterType: 'bandpass', fq0: 2600, q: 1.0, attack: 0.02, peak: 0.12, decay: 0.48 });
+    }
   }
 
-  function cueFire(v, t) {
-    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 1100, fq1: 460, q: 1.3, attack: 0.006, peak: 0.18, decay: 0.12 });
-    addOsc(v, v.gain, { t, type: 'sine', f0: 98, f1: 40, attack: 0.008, peak: 0.22, decay: 0.26 });
-    const roar = addNoise(v, v.gain, { t: t + 0.015, filterType: 'bandpass', fq0: 420, fq1: 960, q: 1.1, attack: 0.06, peak: 0.22, decay: 0.64, sweepDur: 0.22 });
+  function cueFire(v, t, value) {
+    const crowns = clamp(Math.floor(Number(value) || 0), 0, 12);
+    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 320, fq1: 1200, q: 1.5, attack: 0.04, peak: 0.14, decay: 0.12, sweepDur: 0.11 });
+    const exhaleT = t + 0.045;
+    addOsc(v, v.gain, { t: exhaleT, type: 'sine', f0: 102, f1: 39, attack: 0.008, peak: 0.22, decay: 0.28 });
+    const roar = addNoise(v, v.gain, { t: exhaleT + 0.015, filterType: 'bandpass', fq0: 420, fq1: 980, q: 1.1, attack: 0.06, peak: 0.22, decay: 0.66, sweepDur: 0.24 });
     if (roar) {
       const lfo = ctx.createOscillator();
       const lfoGain = ctx.createGain();
       lfo.type = 'sine';
-      lfo.frequency.setValueAtTime(rand(11, 16), t);
-      lfoGain.gain.setValueAtTime(140, t);
+      lfo.frequency.setValueAtTime(rand(11, 16), exhaleT);
+      lfoGain.gain.setValueAtTime(145, exhaleT);
       lfo.connect(lfoGain);
       lfoGain.connect(roar.filter.frequency);
-      lfo.start(t);
+      lfo.start(exhaleT);
       lfo.stop(roar.end);
       registerNode(v, lfo, roar.end);
     }
-    addNoise(v, v.gain, { t: t + 0.02, filterType: 'lowpass', fq0: 320, fq1: 150, q: 0.9, attack: 0.05, peak: 0.2, decay: 0.68 });
-    addNoise(v, v.gain, { t: t + 0.04, crackle: true, filterType: 'bandpass', fq0: 2900, q: 0.9, attack: 0.03, peak: 0.18, decay: 0.66 });
+    addNoise(v, v.gain, { t: exhaleT + 0.02, filterType: 'lowpass', fq0: 320, fq1: 150, q: 0.9, attack: 0.05, peak: 0.2, decay: 0.68 });
+    addNoise(v, v.gain, { t: exhaleT + 0.04, crackle: true, filterType: 'bandpass', fq0: 2900, q: 0.9, attack: 0.03, peak: 0.18, decay: 0.66 });
+    for (let i = 0; i < Math.min(4, crowns); i++) {
+      addOsc(v, v.gain, { t: exhaleT + 0.24 + i * 0.065, type: 'sine', f0: 1320 + i * 240, attack: 0.004, peak: 0.032, decay: 0.18 });
+    }
   }
 
   function cueChest(v, t) {
@@ -393,23 +409,38 @@ const LairAudio = (() => {
   function cueVault(v, t) {
     addOsc(v, v.gain, { t, type: 'triangle', f0: 710, f1: 420, attack: 0.002, peak: 0.12, decay: 0.065 });
     addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 1650, q: 2.2, attack: 0.002, peak: 0.16, decay: 0.045 });
-    addOsc(v, v.gain, { t: t + 0.035, type: 'sine', f0: 84, f1: 34, attack: 0.012, peak: 0.28, decay: 0.46 });
-    addOsc(v, v.gain, { t: t + 0.04, type: 'sawtooth', f0: 92, f1: 56, attack: 0.04, peak: 0.07, decay: 0.38 });
-    addNoise(v, v.gain, { t: t + 0.04, filterType: 'bandpass', fq0: 210, fq1: 420, q: 1.8, attack: 0.04, peak: 0.18, decay: 0.46 });
-    addNoise(v, v.gain, { t: t + 0.12, filterType: 'lowpass', fq0: 360, fq1: 140, q: 0.9, attack: 0.05, peak: 0.13, decay: 0.62 });
-    addNoise(v, v.gain, { t: t + 0.14, crackle: true, filterType: 'bandpass', fq0: 2100, q: 1.1, attack: 0.04, peak: 0.1, decay: 0.56 });
+    addOsc(v, v.gain, { t: t + 0.035, type: 'sine', f0: 88, f1: 34, attack: 0.012, peak: 0.29, decay: 0.56 });
+    addOsc(v, v.gain, { t: t + 0.04, type: 'sawtooth', f0: 96, f1: 54, attack: 0.04, peak: 0.08, decay: 0.48 });
+    addNoise(v, v.gain, { t: t + 0.08, filterType: 'bandpass', fq0: 190, fq1: 680, q: 1.5, attack: 0.08, peak: 0.21, decay: 0.64, sweepDur: 0.44 });
+    addOsc(v, v.gain, { t: t + 0.34, type: 'triangle', f0: 196, attack: 0.04, peak: 0.1, decay: 0.52 });
+    addOsc(v, v.gain, { t: t + 0.35, type: 'sine', f0: 293.66, attack: 0.05, peak: 0.08, decay: 0.48 });
+    addNoise(v, v.gain, { t: t + 0.14, crackle: true, filterType: 'bandpass', fq0: 2100, q: 1.1, attack: 0.04, peak: 0.11, decay: 0.62 });
   }
 
-  function cueGift(v, t) {
-    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 1250, q: 1.4, attack: 0.004, peak: 0.12, decay: 0.08 });
-    addOsc(v, v.gain, { t, type: 'triangle', f0: 294, attack: 0.008, peak: 0.12, decay: 0.18 });
-    addOsc(v, v.gain, { t: t + 0.01, type: 'sine', f0: 441, attack: 0.012, peak: 0.09, decay: 0.2 });
-    const clinks = [1840, 2290, 2650, 3120];
-    for (let i = 0; i < clinks.length; i++) {
-      const ct = t + 0.02 + i * rand(0.03, 0.045);
-      addOsc(v, v.gain, { t: ct, type: 'sine', f0: clinks[i], attack: 0.002, peak: 0.065, decay: 0.18 });
+  function cueHoard(v, t, value) {
+    const big = Number(value) >= 4000 ? 1.15 : 1;
+    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 2100, fq1: 900, q: 2.6, attack: 0.003, peak: 0.14, decay: 0.045 });
+    addOsc(v, v.gain, { t: t + 0.04, type: 'sine', f0: 118, f1: 52, attack: 0.01, peak: 0.22 * big, decay: 0.26 });
+    const chord = [293.66, 440, 587.33];
+    for (let i = 0; i < chord.length; i++) {
+      addOsc(v, v.gain, { t: t + 0.12 + i * 0.04, type: i === 0 ? 'triangle' : 'sine', f0: chord[i], attack: 0.018, peak: 0.085 * big, decay: 0.44 });
     }
-    addNoise(v, v.gain, { t: t + 0.04, filterType: 'highpass', fq0: 3200, q: 1.2, attack: 0.02, peak: 0.045, decay: 0.24 });
+    addNoise(v, v.gain, { t: t + 0.15, crackle: true, filterType: 'bandpass', fq0: 3000, q: 1.2, attack: 0.02, peak: 0.09, decay: 0.36 });
+  }
+
+  function cueGift(v, t, value) {
+    const marks = Number(value) || 600;
+    const boost = marks >= 12000 ? 1.2 : marks >= 1500 ? 1.08 : 1;
+    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 1250, q: 1.4, attack: 0.004, peak: 0.12, decay: 0.08 });
+    addOsc(v, v.gain, { t, type: 'triangle', f0: 293.66, attack: 0.008, peak: 0.12 * boost, decay: 0.24 });
+    addOsc(v, v.gain, { t: t + 0.012, type: 'sine', f0: 440, attack: 0.012, peak: 0.1 * boost, decay: 0.26 });
+    addOsc(v, v.gain, { t: t + 0.028, type: 'sine', f0: 587.33, attack: 0.014, peak: 0.08 * boost, decay: 0.28 });
+    const clinks = [1840, 2290, 2650, 3120, 3520];
+    for (let i = 0; i < (marks >= 1500 ? 5 : 4); i++) {
+      const ct = t + 0.025 + i * rand(0.028, 0.042);
+      addOsc(v, v.gain, { t: ct, type: 'sine', f0: clinks[i], attack: 0.002, peak: 0.065, decay: 0.19 });
+    }
+    addNoise(v, v.gain, { t: t + 0.04, filterType: 'highpass', fq0: 3200, q: 1.2, attack: 0.02, peak: 0.05, decay: 0.26 });
   }
 
   function cueLine(v, t, value) {
@@ -452,21 +483,28 @@ const LairAudio = (() => {
     }
   }
 
-  function cueTick(v, t) {
-    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 3400, q: 3.0, attack: 0.002, peak: 0.1, decay: 0.012 });
-    addOsc(v, v.gain, { t, type: 'sine', f0: 940, f1: 390, attack: 0.002, peak: 0.11, decay: 0.022 });
+  function cueTick(v, t, value) {
+    const rise = 1 + clamp(Number(value) || 0, 0, 1) * 0.18;
+    addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 3300 * rise, q: 3.0, attack: 0.002, peak: 0.095, decay: 0.012 });
+    addOsc(v, v.gain, { t, type: 'sine', f0: 900 * rise, f1: 390 * rise, attack: 0.002, peak: 0.105, decay: 0.022 });
   }
 
-  function cueFinish(v, t) {
-    addOsc(v, v.gain, { t, type: 'sine', f0: 116, f1: 42, attack: 0.003, peak: 0.28, decay: 0.38 });
+  function cueFinish(v, t, value) {
+    const tier = typeof value === 'string' ? value : '';
+    const grand = tier === 'peak' || tier === 'dragon' || tier === 'mythic';
+    addOsc(v, v.gain, { t, type: 'sine', f0: grand ? 128 : 116, f1: 42, attack: 0.003, peak: grand ? 0.3 : 0.27, decay: grand ? 0.44 : 0.38 });
     addNoise(v, v.gain, { t, filterType: 'bandpass', fq0: 1350, fq1: 520, q: 1.6, attack: 0.003, peak: 0.2, decay: 0.16 });
-    const gong = [196, 293.66, 392, 587.33];
+    const gong = tier === 'peak'
+      ? [196, 293.66, 392, 587.33, 783.99]
+      : tier === 'dragon'
+        ? [196, 293.66, 392, 587.33, 739.99]
+        : [196, 293.66, 392, 587.33];
     for (let i = 0; i < gong.length; i++) {
-      addOsc(v, v.gain, { t: t + 0.006, type: i < 2 ? 'triangle' : 'sine', f0: gong[i], attack: 0.018, peak: 0.12 / (i * 0.55 + 1), decay: 0.78 - i * 0.08 });
+      addOsc(v, v.gain, { t: t + 0.006 + (grand ? i * 0.018 : 0), type: i < 2 ? 'triangle' : 'sine', f0: gong[i], attack: 0.018, peak: 0.12 / (i * 0.55 + 1), decay: (grand ? 0.92 : 0.78) - i * 0.08 });
     }
-    const glints = [1760, 2217, 2637, 3136];
-    for (let i = 0; i < glints.length; i++) {
-      addOsc(v, v.gain, { t: t + 0.09 + i * 0.045, type: 'sine', f0: glints[i], attack: 0.004, peak: 0.045, decay: 0.26 });
+    const glints = [1760, 2217, 2637, 3136, 3520];
+    for (let i = 0; i < (grand ? 5 : 4); i++) {
+      addOsc(v, v.gain, { t: t + 0.09 + i * 0.045, type: 'sine', f0: glints[i], attack: 0.004, peak: 0.045, decay: 0.28 });
     }
     addNoise(v, v.gain, { t: t + 0.05, crackle: true, filterType: 'bandpass', fq0: 2700, q: 1.0, attack: 0.04, peak: 0.11, decay: 0.72 });
   }
@@ -498,6 +536,7 @@ const LairAudio = (() => {
     ignite: cueIgnite,
     orb: cueOrb,
     vault: cueVault,
+    hoard: cueHoard,
     gift: cueGift,
     line: cueLine,
     tick: cueTick,

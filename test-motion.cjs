@@ -21,6 +21,8 @@ async function play(browser){
  await p.goto(target+'?hunt=930');await p.waitForSelector('#enter');
  assert.equal(await p.evaluate(()=>peaks.length),0);
  await p.click('#enter');await p.click('#speed');
+ const rigNodes=await p.evaluate(()=>['wyrm-neck','wyrm-head','wyrm-jaw','wyrm-eye','wyrm-gaze','wyrm-pupil','wyrm-wing','wyrm-throat-fire','muzzle','muzzle-base'].every(id=>Boolean(document.getElementById(id))));
+ assert(rigNodes,'All articulated dragon rig nodes must exist');
  await p.evaluate(()=>{
    window.log=[];
    const play=LairAudio.play;
@@ -35,12 +37,25 @@ async function play(browser){
  assert(!await p.isVisible('#errorBox'),await p.locator('#reason').textContent());
  assert.deepEqual(await p.locator('#balance,#win').allTextContents(),['1,101.90','102.90']);
  assert.equal(await p.locator('.evo-plate.is-broken').count(),3);
- const {peaks,log}=await p.evaluate(()=>({peaks:window.peaks,log:window.log}));
+ assert.equal(await p.locator('body.vault').count(),1);
+ const {peaks,log,metrics}=await p.evaluate(()=>({peaks:window.peaks,log:window.log,metrics:Stage.debugMetrics()}));
  const count=k=>log.filter(([name])=>name===k).length;
  assert.equal(count('launch'),9);assert.equal(count('strike'),3);assert.equal(count('stop'),45);
- assert.equal(count('gift'),1);assert.equal(count('vault'),1);assert.equal(count('finish'),1);
+ assert.equal(count('gift'),1);assert.equal(count('hoard'),1);assert.equal(count('vault'),1);assert.equal(count('finish'),1);
+ assert.deepEqual(log.filter(([name])=>name==='strike').map(([,n])=>n),[1,2,3],'Three distinct escalating strike tiers must fire in hunt 930');
  assert(count('fire')>0&&count('line')>0);
+ assert(metrics.lastFire&&Number.isFinite(metrics.lastFire.ux)&&metrics.lastFire.ux>0.2,'Dragonfire snout exit vector must project forward');
  assert(Math.max(...peaks)>.001&&Math.max(...peaks)<1);
+ // Verify clean restoration of dragon armor & vault state at start of next round
+ await p.click('#spin');
+ await p.waitForSelector('.strip-shell');
+ const resetState=await p.evaluate(()=>({
+   armor:document.querySelector('.portrait').dataset.armor,
+   broken:document.querySelectorAll('.evo-plate.is-broken').length,
+   vault:document.body.classList.contains('vault')
+ }));
+ assert.deepEqual(resetState,{armor:'3',broken:0,vault:false},'Next round must cleanly restore armor=3 and exit Ember Vault');
+ await p.waitForSelector('#receipt:enabled');
  await p.click('#sound');await p.waitForTimeout(150);
  assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');
  await p.goto(target+'?hunt=8');await p.click('#enter');
@@ -52,4 +67,32 @@ async function play(browser){
  assert.deepEqual(errors,[]);
  console.log('Motion, rotation, free spins, live audio and persisted mute OK',{peak:Math.max(...peaks),starts:count('launch'),stops:count('stop'),hits:count('strike')});
 }
-(async()=>{const b=await chromium.launch({executablePath:process.env.EDGE});try{await play(b)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+async function hunt46TwoScalesNoVault(browser){
+ const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+ p.setDefaultTimeout(48000);p.on('pageerror',e=>errors.push(e.message));
+ try{
+  await p.goto(target+'?hunt=46');await p.click('#enter');await p.click('#speed');
+  await p.evaluate(()=>{
+   window.sawVault=false;window.strikes=[];
+   const play=LairAudio.play;
+   LairAudio.play=(name,n)=>{if(name==='strike')window.strikes.push(n);play(name,n);};
+   new MutationObserver(()=>{if(document.body.classList.contains('vault'))window.sawVault=true;}).observe(document.body,{attributes:true,attributeFilter:['class']});
+  });
+  await p.click('#spin');
+  await p.waitForSelector('#receipt:enabled');
+  const info=await p.evaluate(()=>({
+   armor:document.querySelector('.portrait').dataset.armor,
+   broken:document.querySelectorAll('.evo-plate.is-broken').length,
+   sawVault:window.sawVault,
+   strikes:window.strikes,
+   win:document.getElementById('win').textContent,
+   fire:Stage.debugMetrics().lastFire
+  }));
+  assert.equal(info.armor,'1');assert.equal(info.broken,2);assert.equal(info.sawVault,false);
+  assert.deepEqual(info.strikes,[1,2]);assert.equal(info.win,'69.60');
+  assert(info.fire&&info.fire.portrait&&info.fire.ux>0.2,'Portrait Dragonfire must project forward out of the open mouth');
+  assert.deepEqual(errors,[]);
+  console.log('Hunt 46 portrait check: 2 scales broken, zero vault, forward Dragonfire OK');
+ }finally{await p.close()}
+}
+(async()=>{const b=await chromium.launch({executablePath:process.env.EDGE});try{await play(b);await hunt46TwoScalesNoVault(b)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -29,14 +29,18 @@ html,body{touch-action:manipulation;overflow:hidden}
 #speed[aria-pressed=true] svg{fill:currentColor}
 #sound[aria-pressed=false] .off,#sound[aria-pressed=true] .on{display:none}
 #tiers{position:absolute;bottom:0;left:45%;transform:translateX(-50%);gap:0;z-index:2;padding:.2em;background:linear-gradient(#241425,#15121cf7);border:1px solid #d7a867;box-shadow:0 0 0 2px #1c0e10,0 4px 12px #000a;border-radius:2em;font:bold clamp(14px,min(1.65vw,3dvh),28px) var(--display);color:#baa389}
-#tiers span{border-radius:1em;min-width:2.55em;text-align:center;padding:.15em .25em}
+#tiers span{border-radius:1em;min-width:2.55em;text-align:center;padding:.15em .25em;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
+#tiers .cleared{color:#e6c58b;opacity:.78}
 #tiers .current{color:#092921;background:linear-gradient(#c8ffe2,#52c49e);box-shadow:0 0 11px #8bf2c17a}
+body.vault #tiers .current{color:#2b1104;background:linear-gradient(#fff3b8,#ffb947);box-shadow:0 0 14px #ff9a38b0}
+@media (prefers-reduced-motion:no-preference){
+ body:not(.quiet) #tiers .tier-up{animation:tier-pop .55s cubic-bezier(.2,.95,.32,1.15)}
+}
+@keyframes tier-pop{0%{transform:scale(.85)}45%{transform:scale(1.16);filter:brightness(1.25)}100%{transform:none}}
 .portrait .brand{left:7%;width:88%}
-.portrait #wyrm-head,.portrait #wyrm-wing{transition:rotate .65s ease-out,translate .65s ease-out}
-.portrait[data-armor="2"] #wyrm-head{rotate:-3deg}.portrait[data-armor="1"] #wyrm-head{rotate:6deg;translate:0 4px}.portrait[data-armor="1"] #wyrm-wing{rotate:-6deg}
-.portrait[data-armor="0"] #wyrm-head{rotate:10deg;translate:-4px 14px}.portrait[data-armor="0"] #wyrm-wing{rotate:7deg}
+.quiet .portrait[data-armor="2"] #wyrm-head{rotate:-3deg}.quiet .portrait[data-armor="1"] #wyrm-head{rotate:6deg;translate:0 4px}.quiet .portrait[data-armor="1"] #wyrm-wing{rotate:-6deg}
+.quiet .portrait[data-armor="0"] #wyrm-head{rotate:10deg;translate:-4px 14px}.quiet .portrait[data-armor="0"] #wyrm-wing{rotate:7deg}
 .portrait[data-armor="0"] .plate{filter:drop-shadow(0 7px 8px #000b) drop-shadow(0 0 16px #ff9c5296)}
-body.fast .portrait.charge #wyrm-head,body.fast .portrait.charge #wyrm-wing{animation-duration:.74s}
 #sessionInfo{position:absolute;z-index:3;top:0;right:0;font:600 clamp(10px,1.9dvh,18px)/1.15 var(--ui);background:#15101cee;padding:.1em .5em;border-radius:6px}
 .dock,.value,.readout{min-width:0;min-height:0}
 .value{grid-template-columns:minmax(0,1fr);padding-right:.45cqi}

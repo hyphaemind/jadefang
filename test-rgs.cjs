@@ -267,3 +267,13 @@ test('inconsistent server award is not presented or settled',async()=>{
  await assert.rejects(c.play(1000000),{code:'RECOVERY_REQUIRED'});
  assert.equal(io.calls.length,2);
 });
+test('supports alphanumeric 6-char tokens and rejects safe-integer overflow bet levels',async()=>{
+ for(const code of ['RENDER','1INCH']){
+  const io=exchange(json({...auth,balance:{amount:4000000,currency:code}}));
+  const c=new JadeRgs('?sessionID=s&rgs_url=rgs.stake-engine.com',io.fetch);
+  await c.init();
+  assert.equal(c.currency,code);
+ }
+ const badIo=exchange(json({...auth,config:{...config,betLevels:[1000000,10000000000000],maxBet:10000000000000}}));
+ await assert.rejects(new JadeRgs(launch,badIo.fetch).init(),{code:'INVALID_RESPONSE'});
+});
