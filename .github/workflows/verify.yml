@@ -37,6 +37,7 @@ jobs:
           npm test
       - name: Verify the packaged WebGL clients
         run: |
+          mkdir -p dist/engine
           unzip -qo packages/0.6.0/Jadefang-engine-0.6.0.zip index.html -d dist/engine
           echo "2b8d1d5b7853aa6dcdb316771956f3cde3fbe9871b0d10bcfd8acc92c48de5a6  index.html" | sha256sum -c -
           echo "b53d1b693568007280d5471febabcf757b71251bf360da0e71a7a580914c3ca4  dist/engine/index.html" | sha256sum -c -
