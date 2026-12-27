@@ -1,17 +1,213 @@
 const Stage = (() => {
   const $ = selector => document.querySelector(selector);
   const field = $('#magic'), ctx = field?.getContext('2d'), seal = $('#seal');
-  const grid = $('#grid'), portrait = $('.portrait'), head = $('#wyrm-head');
+  const grid = $('#grid'), portrait = $('.portrait'), plateEl = $('.plate'), wyrmSvg = $('.plate > svg'), head = $('#wyrm-head');
   const neck = $('#wyrm-neck'), wing = $('#wyrm-wing'), jaw = $('#wyrm-jaw');
   const tongue = $('#wyrm-tongue'), brow = $('#wyrm-brow');
   const eye = $('#wyrm-eye'), gazeEl = $('#wyrm-gaze'), pupilEl = $('#wyrm-pupil'), glintEl = $('#wyrm-glint');
   const throatFire = $('#wyrm-throat-fire');
   const horns = $('#wyrm-horns'), fins = $('#wyrm-fins'), sail = $('#wyrm-sail');
+  const spines = $('#wyrm-spines'), claw = $('#wyrm-claw');
   const smoke = $('#wyrm-idle-smoke'), flame = $('#wyrm-idle-flame'), spinButton = $('#spin');
   const mainEl = $('main');
   const muzzle = $('#muzzle'), muzzleBase = $('#muzzle-base');
   const pref = matchMedia('(prefers-reduced-motion: reduce)');
   let active = null, quick = false, canSkip = true;
+  let fieldBox = null, gridRect = null, plateBox = null, headCTM = null, headCTMTime = 0, winW = 0, winH = 0;
+
+  const VB_X = 30, VB_Y = 68, VB_W = 390, VB_H = 458;
+  const PUPPET_PARTS = [
+    ['wing', [18, 60, 176, 360]],
+    ['wingT2', [24, 74, 102, 298]],
+    ['wingT1', [24, 74, 102, 298]],
+    ['wingT0', [24, 74, 102, 298]],
+    ['spines', [70, 220, 136, 254]],
+    ['neck', [112, 232, 292, 318]],
+    ['fissure0', [186, 300, 114, 204]],
+    ['fissure1', [186, 300, 114, 204]],
+    ['fissure2', [186, 300, 114, 204]],
+    ['plate0', [186, 300, 114, 204]],
+    ['plate1', [186, 300, 114, 204]],
+    ['plate2', [186, 300, 114, 204]],
+    ['claw', [62, 404, 158, 134]],
+    ['horns', [86, 66, 190, 146]],
+    ['fins', [102, 194, 106, 112]],
+    ['maw', [238, 228, 156, 92]],
+    ['jaw', [226, 240, 178, 96]],
+    ['skull', [160, 160, 258, 160]],
+    ['crestT2', [88, 66, 176, 136]],
+    ['crestT1', [88, 66, 176, 136]],
+    ['crestT0', [88, 66, 176, 136]],
+    ['brow', [206, 180, 108, 42]],
+    ['smoke', [372, 176, 56, 56]],
+    ['flame', [372, 228, 56, 34]]
+  ];
+  const puppet = {
+    canvas: null,
+    ctx: null,
+    decoding: false,
+    imagesReady: false,
+    ready: false,
+    images: new Map(),
+    bitmaps: new Map(),
+    bakeKey: '',
+    W: 0, H: 0, s: 1, ox: 0, oy: 0, sxCss: 1, syCss: 1, dpr: 1,
+    smokeOp: 0, smokeU: 0,
+    flameOp: 0, flameFlick: 0
+  };
+  const eyeRimPath = typeof Path2D === 'function' ? new Path2D('M224,212 Q246,195 280,202 L284,207 Q270,223 247,223 Q232,221 224,212 Z') : null;
+  const eyeIrisPath = typeof Path2D === 'function' ? new Path2D('M227,212 Q248,197 278,204 Q268,221 247,221 Q234,219 227,212 Z') : null;
+  const eyePupilOuter = typeof Path2D === 'function' ? new Path2D('M255,199 Q260,210 254,223 Q250,211 255,199 Z') : null;
+  const eyePupilInner = typeof Path2D === 'function' ? new Path2D('M255,203 Q257,210 254,218 Q253,211 255,203 Z') : null;
+  const eyeLidShade = typeof Path2D === 'function' ? new Path2D('M225,210 Q250,196 282,205 L280,210 Q250,202 228,214 Z') : null;
+  const irisPalettes = [
+    ['#ffffff', '#fff494', '#ffa029', '#cf3016'],
+    ['#ffffff', '#ffdc5e', '#ff691f', '#a61e18'],
+    ['#fff8cc', '#ffc245', '#f0541a', '#821b1e'],
+    ['#fffbe0', '#ffc938', '#f25618', '#851518']
+  ];
+
+  function loadSvgImg(svgMarkup) {
+    const img = new Image();
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(svgMarkup);
+    return img.decode().then(() => img);
+  }
+
+  function initPuppet() {
+    if (puppet.decoding || puppet.imagesReady || !plateEl || !wyrmSvg || !eyeRimPath) return;
+    puppet.decoding = true;
+    if (typeof Evolution !== 'undefined' && Evolution.ensureArmor) Evolution.ensureArmor();
+    if (!puppet.canvas) {
+      const c = document.createElement('canvas');
+      c.className = 'wyrm-canvas';
+      c.setAttribute('aria-hidden', 'true');
+      plateEl.append(c);
+      puppet.canvas = c;
+      puppet.ctx = c.getContext('2d');
+    }
+    const clone = wyrmSvg.cloneNode(true);
+    for (const n of clone.querySelectorAll('[style]')) n.removeAttribute('style');
+    for (const n of clone.querySelectorAll('.is-broken')) n.classList.remove('is-broken');
+    const defs = clone.querySelector('defs')?.outerHTML || '';
+    const pick = sel => {
+      const node = clone.querySelector(sel);
+      if (!node) return '';
+      const copy = node.cloneNode(true);
+      copy.removeAttribute('opacity');
+      copy.removeAttribute('transform');
+      return copy.outerHTML;
+    };
+    const pickClean = (sel, stripSels) => {
+      const node = clone.querySelector(sel);
+      if (!node) return '';
+      const copy = node.cloneNode(true);
+      copy.removeAttribute('opacity');
+      copy.removeAttribute('transform');
+      for (const s of stripSels) copy.querySelectorAll(s).forEach(el => el.remove());
+      return copy.outerHTML;
+    };
+    const bodies = {
+      wing: pickClean('#wyrm-sail', ['#wyrm-wing-aura']),
+      wingT2: pick('.evo-wing-t2'),
+      wingT1: pick('.evo-wing-t1'),
+      wingT0: pick('.evo-wing-t0'),
+      spines: pick('#wyrm-spines'),
+      neck: pickClean('#wyrm-neck', ['#wyrm-spines', '#wyrm-armor', '#wyrm-claw']),
+      fissure0: pick('.evo-fissure-1'),
+      fissure1: pick('.evo-fissure-2'),
+      fissure2: pick('.evo-fissure-3'),
+      plate0: pick('.evo-plate[data-plate="0"]'),
+      plate1: pick('.evo-plate[data-plate="1"]'),
+      plate2: pick('.evo-plate[data-plate="2"]'),
+      claw: pick('#wyrm-claw'),
+      horns: pick('#wyrm-horns'),
+      fins: pick('#wyrm-fins'),
+      maw: pickClean('#wyrm-maw', ['#wyrm-throat-fire']),
+      jaw: pick('#wyrm-jaw'),
+      skull: pickClean('#wyrm-head', ['#wyrm-horns', '#wyrm-fins', '#wyrm-maw', '#wyrm-jaw', '#wyrm-crest-aura', '#wyrm-eye', '#wyrm-brow', '#wyrm-idle-smoke', '#wyrm-idle-flame']),
+      crestT2: pick('.evo-crest-t2'),
+      crestT1: pick('.evo-crest-t1'),
+      crestT0: pick('.evo-crest-t0'),
+      brow: pick('#wyrm-brow'),
+      smoke: pick('#wyrm-idle-smoke'),
+      flame: pick('#wyrm-idle-flame')
+    };
+    const jobs = PUPPET_PARTS.map(([key, box]) => {
+      const body = bodies[key];
+      if (!body) return Promise.resolve();
+      const [bx, by, bw, bh] = box;
+      const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${bw}" height="${bh}" viewBox="${bx} ${by} ${bw} ${bh}" stroke-linejoin="round" stroke-linecap="round">${defs}${body}</svg>`;
+      return loadSvgImg(markup).then(img => puppet.images.set(key, { img, bx, by, bw, bh }));
+    });
+    Promise.all(jobs).then(() => {
+      puppet.imagesReady = true;
+      puppet.decoding = false;
+      syncPuppet();
+    }).catch(() => {
+      puppet.decoding = false;
+    });
+  }
+
+  function syncPuppet() {
+    if (!puppet.imagesReady || !plateEl || !puppet.canvas) return;
+    const W = plateEl.clientWidth, H = plateEl.clientHeight;
+    if (!W || !H) return;
+    plateBox = plateEl.getBoundingClientRect();
+    const s = Math.min(W / VB_W, H / VB_H);
+    const ox = (W - VB_W * s) * .5 - VB_X * s;
+    const oy = (H - VB_H * s) - VB_Y * s;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    puppet.W = W; puppet.H = H; puppet.s = s; puppet.ox = ox; puppet.oy = oy;
+    puppet.sxCss = plateBox.width / W; puppet.syCss = plateBox.height / H; puppet.dpr = dpr;
+
+    const cw = Math.max(1, Math.round(W * 1.36 * dpr));
+    const ch = Math.max(1, Math.round(H * 1.18 * dpr));
+    if (puppet.canvas.width !== cw) puppet.canvas.width = cw;
+    if (puppet.canvas.height !== ch) puppet.canvas.height = ch;
+
+    const scaleKey = `${Math.round(s * dpr * 40)}`;
+    if (puppet.bakeKey !== scaleKey) {
+      puppet.bakeKey = scaleKey;
+      const mult = s * dpr;
+      for (const [key, entry] of puppet.images) {
+        let bmp = puppet.bitmaps.get(key);
+        if (!bmp) {
+          bmp = document.createElement('canvas');
+          puppet.bitmaps.set(key, bmp);
+        }
+        const pw = Math.max(4, Math.ceil(entry.bw * mult));
+        const ph = Math.max(4, Math.ceil(entry.bh * mult));
+        if (bmp.width !== pw || bmp.height !== ph) { bmp.width = pw; bmp.height = ph; }
+        const bctx = bmp.getContext('2d');
+        bctx.clearRect(0, 0, pw, ph);
+        bctx.drawImage(entry.img, 0, 0, pw, ph);
+      }
+    }
+    if (!puppet.ready) {
+      puppet.ready = true;
+      plateEl.classList.add('puppet-ready');
+      clearRigInline();
+    }
+  }
+
+  function refreshLayout() {
+    winW = innerWidth;
+    winH = innerHeight;
+    if (field) fieldBox = field.getBoundingClientRect();
+    if (grid) gridRect = grid.getBoundingClientRect();
+    if (plateEl) plateBox = plateEl.getBoundingClientRect();
+    headCTM = null;
+    headCTMTime = 0;
+    syncPuppet();
+  }
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(refreshLayout);
+    if (field) ro.observe(field);
+    if (grid) ro.observe(grid);
+    if (plateEl) ro.observe(plateEl);
+  }
+  addEventListener('resize', refreshLayout);
+  setTimeout(initPuppet, 0);
 
   function options(fast, allowSkip) {
     quick = fast; canSkip = allowSkip;
@@ -47,9 +243,12 @@ const Stage = (() => {
     override: null,
     lastFire: null,
     breathAge: 0,
+    spinEngage: 0,
     crown: { angle: 0, velocity: 0 },
     frill: { angle: 0, velocity: 0 },
-    membrane: { angle: 0, velocity: 0 }
+    membrane: { angle: 0, velocity: 0 },
+    dorsal: { angle: 0, velocity: 0 },
+    talon: { angle: 0, velocity: 0 }
   };
 
   function currentArmor() {
@@ -58,11 +257,10 @@ const Stage = (() => {
   }
 
   function clearRigInline() {
-    for (const el of [neck, head, wing, jaw, tongue, brow, eye, gazeEl, pupilEl, glintEl]) {
-      if (el) el.style.transform = '';
+    for (const el of [neck, head, wing, jaw, tongue, brow, eye, gazeEl, pupilEl, glintEl, horns, fins, sail, spines, claw, smoke, flame]) {
+      if (el) { el.style.transform = ''; el.removeAttribute('transform'); }
     }
     if (throatFire) throatFire.style.opacity = '0';
-    for (const el of [horns, fins, sail]) el?.removeAttribute('transform');
     clearBreath();
   }
 
@@ -81,7 +279,8 @@ const Stage = (() => {
     rig.neckScale = rig.neckScaleTarget = 1;
     rig.wingRot = rig.wingRotTarget = 0;
     rig.wingScale = rig.wingScaleTarget = 1;
-    for (const hinge of [rig.crown, rig.frill, rig.membrane]) {
+    rig.spinEngage = 0;
+    for (const hinge of [rig.crown, rig.frill, rig.membrane, rig.dorsal, rig.talon]) {
       hinge.angle = hinge.velocity = 0;
     }
     if (portrait) portrait.classList.remove('hurt', 'hurt-1', 'hurt-2', 'hurt-3', 'charge', 'breach', 'yield', 'guard');
@@ -93,6 +292,7 @@ const Stage = (() => {
     rig.gazeTarget = { x, y };
     rig.gazeExpire = performance.now() + holdMs;
     rig.pupilTarget = pupil;
+    headCTM = null;
   }
 
   function lookAtEl(el, holdMs = 1400, pupil = 0.78) {
@@ -129,11 +329,62 @@ const Stage = (() => {
     rig.browTarget = 0;
   }
 
-  function worldToLocalGaze(screenX, screenY) {
-    const m = head?.getScreenCTM();
+  function xformPt(x, y, px, py, deg, sx = 1, sy = 1, tx = 0, ty = 0) {
+    const rad = deg * Math.PI / 180, c = Math.cos(rad), sn = Math.sin(rad);
+    const dx = (x - px) * sx, dy = (y - py) * sy;
+    return { x: px + tx + dx * c - dy * sn, y: py + ty + dx * sn + dy * c };
+  }
+
+  function viewToScreen(vx, vy) {
+    if (!plateBox || !plateBox.width) plateBox = plateEl?.getBoundingClientRect();
+    if (!plateBox || !plateBox.width) return null;
+    return {
+      x: plateBox.left + (puppet.ox + vx * puppet.s) * puppet.sxCss,
+      y: plateBox.top + (puppet.oy + vy * puppet.s) * puppet.syCss,
+      size: puppet.s * puppet.sxCss
+    };
+  }
+
+  function neckToScreen(lx, ly) {
+    const p = xformPt(lx, ly, 245, 510, rig.neckRot, rig.neckScale, 1 + (rig.neckScale - 1) * .45);
+    const s = viewToScreen(p.x, p.y);
+    return s && { ...s, angle: rig.neckRot * Math.PI / 180 };
+  }
+
+  function headToScreen(lx, ly) {
+    const p = xformPt(lx, ly, 214, 258, rig.headRot, 1, 1, rig.headX, rig.headY);
+    const s = viewToScreen(p.x, p.y);
+    return s && { ...s, angle: rig.headRot * Math.PI / 180 };
+  }
+
+  function jawToScreen(lx, ly) {
+    const j = xformPt(lx, ly, 244, 294, rig.jaw);
+    return headToScreen(j.x, j.y);
+  }
+
+  function dragonPoint(lx, ly) {
+    if (puppet.ready && !quiet()) return neckToScreen(lx, ly);
+    return null;
+  }
+
+  function worldToLocalGaze(screenX, screenY, m) {
+    if (puppet.ready && !quiet() && plateBox && plateBox.width) {
+      const eyeS = headToScreen(255, 211);
+      if (!eyeS) return { x: 2, y: 0 };
+      const dx = (screenX - eyeS.x) / (puppet.s * puppet.sxCss || 1);
+      const dy = (screenY - eyeS.y) / (puppet.s * puppet.syCss || 1);
+      const rad = -rig.headRot * Math.PI / 180, c = Math.cos(rad), sn = Math.sin(rad);
+      const lx = dx * c - dy * sn, ly = dx * sn + dy * c;
+      const len = Math.hypot(lx, ly) || 1;
+      const strength = Math.min(1, len / 180);
+      return {
+        x: Math.max(-5.2, Math.min(6.2, (lx / len) * 6.0 * strength)),
+        y: Math.max(-3.0, Math.min(4.2, (ly / len) * 4.0 * strength))
+      };
+    }
     if (!m) return { x: 2, y: 0 };
-    const eyeSX = m.a * 254 + m.c * 215 + m.e;
-    const eyeSY = m.b * 254 + m.d * 215 + m.f;
+    const eyeSX = m.a * 255 + m.c * 211 + m.e;
+    const eyeSY = m.b * 255 + m.d * 211 + m.f;
     const dx = screenX - eyeSX;
     const dy = screenY - eyeSY;
     const det = m.a * m.d - m.b * m.c;
@@ -150,7 +401,11 @@ const Stage = (() => {
 
   function clearBreath() {
     rig.breathAge = 0;
-    for (const el of [smoke, flame]) if (el) el.style.opacity = '0';
+    puppet.smokeOp = 0; puppet.smokeU = 0;
+    puppet.flameOp = 0; puppet.flameFlick = 0;
+    if (!puppet.ready) {
+      for (const el of [smoke, flame]) if (el) { el.style.opacity = '0'; el.style.transform = ''; }
+    }
   }
 
   function breathe(dt) {
@@ -160,22 +415,280 @@ const Stage = (() => {
     }
     rig.breathAge += dt;
     const drift = rig.breathAge % 4.6 - 1.5;
-    if (smoke) {
-      const u = clamp(drift / 1.48);
-      smoke.style.opacity = (.72 * Math.sin(Math.PI * u) ** 1.4).toFixed(3);
-      if (u > 0 && u < 1) smoke.setAttribute('transform',
-        `translate(${(12 * u).toFixed(2)} ${(-17 * u).toFixed(2)}) translate(383 248) scale(${(.38 + .62 * u).toFixed(3)}) translate(-383 -248)`);
+    const u = clamp(drift / 1.48);
+    puppet.smokeU = u;
+    puppet.smokeOp = .72 * Math.sin(Math.PI * u) ** 1.4;
+    if (!puppet.ready && smoke) {
+      smoke.style.opacity = puppet.smokeOp.toFixed(3);
+      if (u > 0 && u < 1) {
+        smoke.style.transform = `translate(${(12 * u).toFixed(2)}px,${(-17 * u).toFixed(2)}px) scale(${(.38 + .62 * u).toFixed(3)})`;
+      }
     }
     const phase = rig.breathAge % 12.8 - 3.85;
     if (phase >= 0 && phase < dt && !document.querySelector('dialog[open]')) LairAudio.play('puff');
     const flick = clamp(phase / .72);
-    const tongue = Math.sin(Math.PI * flick) ** .75;
-    if (flame) {
-      flame.style.opacity = tongue.toFixed(3);
-      if (tongue > .005) flame.setAttribute('transform',
-        `translate(382 249) rotate(${(-3 + 7 * Math.sin(flick * 13)).toFixed(2)}) scale(${(.23 + 1.33 * tongue).toFixed(3)} ${(.5 + .82 * tongue).toFixed(3)}) translate(-382 -249)`);
+    const tongueWave = Math.sin(Math.PI * flick) ** .75;
+    puppet.flameFlick = flick;
+    puppet.flameOp = tongueWave;
+    if (!puppet.ready && flame) {
+      flame.style.opacity = tongueWave.toFixed(3);
+      if (tongueWave > .005) {
+        flame.style.transform = `rotate(${(-3 + 7 * Math.sin(flick * 13)).toFixed(2)}deg) scale(${(.23 + 1.33 * tongueWave).toFixed(3)},${(.5 + .82 * tongueWave).toFixed(3)})`;
+      }
     }
-    return 6 * tongue + .9 * Math.sin(Math.PI * clamp(drift / .84));
+    return 6 * tongueWave + .9 * Math.sin(Math.PI * clamp(drift / .84));
+  }
+
+  function drawPart(wctx, key, alpha = 1) {
+    if (alpha <= .005) return;
+    const bmp = puppet.bitmaps.get(key), meta = puppet.images.get(key);
+    if (!bmp || !meta) return;
+    if (alpha < .999) {
+      wctx.save();
+      wctx.globalAlpha *= alpha;
+      wctx.drawImage(bmp, meta.bx, meta.by, meta.bw, meta.bh);
+      wctx.restore();
+    } else {
+      wctx.drawImage(bmp, meta.bx, meta.by, meta.bw, meta.bh);
+    }
+  }
+
+  function drawPuppet(now, armor, lidSquint, crownAngle, frillAngle, sailSkew, dorsalAngle, talonAngle) {
+    const wctx = puppet.ctx;
+    if (!wctx || !puppet.W || !puppet.H) return;
+    const dpr = puppet.dpr, s = puppet.s;
+    const padX = puppet.W * .18, padY = puppet.H * .14;
+    wctx.setTransform(1, 0, 0, 1, 0, 0);
+    wctx.clearRect(0, 0, puppet.canvas.width, puppet.canvas.height);
+    wctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (padX + puppet.ox), dpr * (padY + puppet.oy));
+
+    const broken = 3 - armor;
+    const magmaPulse = .94 + .06 * Math.sin(now * .00262);
+    const crestPulse = .92 + .08 * Math.sin(now * .00299);
+    const hotThroat = armor === 0 || portrait.classList.contains('charge') || portrait.classList.contains('hurt-2') || portrait.classList.contains('hurt-3') || portrait.classList.contains('breach') || document.body.classList.contains('vault');
+
+    // 1. Wing + Sail + Wing Aura
+    wctx.save();
+    wctx.translate(168, 378);
+    wctx.rotate(rig.wingRot * Math.PI / 180);
+    wctx.scale(rig.wingScale, 1);
+    wctx.translate(-168, -378);
+    wctx.translate(150, 260);
+    wctx.transform(1, 0, Math.tan(sailSkew * Math.PI / 180), 1, 0, 0);
+    wctx.translate(-150, -260);
+    drawPart(wctx, 'wing');
+    if (armor === 2) drawPart(wctx, 'wingT2');
+    else if (armor === 1) drawPart(wctx, 'wingT1');
+    else if (armor === 0) drawPart(wctx, 'wingT0', crestPulse);
+    wctx.restore();
+
+    // 2. Neck + Dorsal Spines + Fissures + Destructible Plates + Foreclaw
+    wctx.save();
+    wctx.translate(245, 510);
+    wctx.rotate(rig.neckRot * Math.PI / 180);
+    wctx.scale(rig.neckScale, 1 + (rig.neckScale - 1) * .45);
+    wctx.translate(-245, -510);
+
+    wctx.save();
+    wctx.translate(158, 340);
+    wctx.rotate(dorsalAngle * Math.PI / 180);
+    wctx.translate(-158, -340);
+    drawPart(wctx, 'spines');
+    wctx.restore();
+
+    drawPart(wctx, 'neck');
+
+    for (let i = 0; i < 3; i++) {
+      if (i < broken) drawPart(wctx, `fissure${i}`, magmaPulse);
+    }
+    for (let i = 2; i >= 0; i--) {
+      if (i >= broken) drawPart(wctx, `plate${i}`);
+    }
+
+    wctx.save();
+    wctx.translate(168, 456);
+    wctx.rotate(talonAngle * Math.PI / 180);
+    wctx.translate(-168, -456);
+    drawPart(wctx, 'claw');
+    wctx.restore();
+    wctx.restore();
+
+    // 3. Head + Horns + Cheek Fins + Maw/Throat Fire + Articulated Jaw + Skull + Crest Aura + Live Eye + Brow + Idle Smoke/Flame
+    wctx.save();
+    wctx.translate(214 + rig.headX, 258 + rig.headY);
+    wctx.rotate(rig.headRot * Math.PI / 180);
+    wctx.translate(-214, -258);
+
+    wctx.save();
+    wctx.translate(224, 190);
+    wctx.rotate(crownAngle * Math.PI / 180);
+    wctx.translate(-224, -190);
+    drawPart(wctx, 'horns');
+    wctx.restore();
+
+    wctx.save();
+    wctx.translate(184, 252);
+    wctx.rotate(frillAngle * Math.PI / 180);
+    wctx.translate(-184, -252);
+    drawPart(wctx, 'fins');
+    wctx.restore();
+
+    drawPart(wctx, 'maw');
+    const throatAlpha = clamp(rig.throat);
+    if (throatAlpha > .005) {
+      wctx.save();
+      wctx.globalAlpha = throatAlpha;
+      wctx.translate(306, 268);
+      wctx.rotate(-11 * Math.PI / 180);
+      wctx.scale(54, 22);
+      const tg = wctx.createRadialGradient(-.12, 0, 0, 0, 0, 1.15);
+      if (hotThroat) {
+        tg.addColorStop(0, '#fff8c4');
+        tg.addColorStop(.34, '#ffb02e');
+        tg.addColorStop(.7, 'rgba(240,77,22,.78)');
+        tg.addColorStop(1, 'rgba(130,30,10,0)');
+      } else {
+        tg.addColorStop(0, '#f7ffe0');
+        tg.addColorStop(.34, '#52ffa8');
+        tg.addColorStop(.7, 'rgba(18,184,112,.75)');
+        tg.addColorStop(1, 'rgba(6,61,44,0)');
+      }
+      wctx.fillStyle = tg;
+      wctx.beginPath();
+      wctx.arc(0, 0, 1.15, 0, Math.PI * 2);
+      wctx.fill();
+      wctx.restore();
+    }
+
+    wctx.save();
+    wctx.translate(244, 294);
+    wctx.rotate(rig.jaw * Math.PI / 180);
+    wctx.translate(-244, -294);
+    drawPart(wctx, 'jaw');
+    wctx.restore();
+
+    drawPart(wctx, 'skull');
+    if (armor === 2) drawPart(wctx, 'crestT2');
+    else if (armor === 1) drawPart(wctx, 'crestT1');
+    else if (armor === 0) drawPart(wctx, 'crestT0', crestPulse);
+
+    // Live Crisp Canvas Eye (tracks gaze, dilates pupil, blinks, shifts molten color by armor)
+    wctx.save();
+    wctx.translate(255, 211);
+    wctx.scale(1, Math.max(.06, lidSquint));
+    wctx.translate(-255, -211);
+
+    const haloAlpha = [1, .88, .68, .46][armor] ?? .46;
+    wctx.save();
+    wctx.globalAlpha = haloAlpha;
+    wctx.translate(256, 211);
+    wctx.scale(34, 18);
+    const eg = wctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    eg.addColorStop(0, 'rgba(255,228,122,.92)');
+    eg.addColorStop(.48, 'rgba(255,119,28,.48)');
+    eg.addColorStop(1, 'rgba(255,51,0,0)');
+    wctx.fillStyle = eg;
+    wctx.beginPath();
+    wctx.arc(0, 0, 1, 0, Math.PI * 2);
+    wctx.fill();
+    wctx.restore();
+
+    wctx.fillStyle = '#110812';
+    wctx.strokeStyle = '#08121c';
+    wctx.lineWidth = 2.4;
+    wctx.fill(eyeRimPath);
+    wctx.stroke(eyeRimPath);
+
+    const pal = irisPalettes[armor] || irisPalettes[3];
+    const ig = wctx.createLinearGradient(238, 197, 268, 221);
+    ig.addColorStop(0, pal[0]);
+    ig.addColorStop(.33, pal[1]);
+    ig.addColorStop(.67, pal[2]);
+    ig.addColorStop(1, pal[3]);
+    wctx.fillStyle = ig;
+    wctx.strokeStyle = '#ffbf48';
+    wctx.lineWidth = 1.05;
+    wctx.fill(eyeIrisPath);
+    wctx.stroke(eyeIrisPath);
+
+    wctx.save();
+    wctx.clip(eyeIrisPath);
+    wctx.save();
+    wctx.translate(rig.gaze.x, rig.gaze.y);
+    wctx.strokeStyle = 'rgba(255,247,188,.88)';
+    wctx.lineWidth = 1.3;
+    wctx.setLineDash([2.2, 2.8]);
+    wctx.beginPath();
+    wctx.arc(255, 211, 13.5, 0, Math.PI * 2);
+    wctx.stroke();
+    wctx.strokeStyle = 'rgba(255,92,20,.8)';
+    wctx.lineWidth = 1.5;
+    wctx.setLineDash([1.6, 2.2]);
+    wctx.beginPath();
+    wctx.arc(255, 211, 8.5, 0, Math.PI * 2);
+    wctx.stroke();
+    wctx.setLineDash([]);
+    wctx.fillStyle = 'rgba(255,245,170,.55)';
+    wctx.beginPath();
+    wctx.arc(255, 211, 5, 0, Math.PI * 2);
+    wctx.fill();
+
+    wctx.translate(255, 211);
+    wctx.scale(rig.pupil, 1);
+    wctx.translate(-255, -211);
+    wctx.fillStyle = '#0b050e';
+    wctx.fill(eyePupilOuter);
+    wctx.fillStyle = 'rgba(82,29,22,.68)';
+    wctx.fill(eyePupilInner);
+    wctx.restore();
+
+    wctx.save();
+    wctx.translate(rig.gaze.x * .22, rig.gaze.y * .22);
+    wctx.fillStyle = 'rgba(58,13,18,.46)';
+    wctx.fill(eyeLidShade);
+    wctx.save();
+    wctx.translate(247, 206);
+    wctx.rotate(-16 * Math.PI / 180);
+    wctx.fillStyle = 'rgba(255,255,255,.96)';
+    wctx.beginPath();
+    wctx.ellipse(0, 0, 3.8, 2.2, 0, 0, Math.PI * 2);
+    wctx.fill();
+    wctx.restore();
+    wctx.fillStyle = 'rgba(255,246,189,.88)';
+    wctx.beginPath();
+    wctx.arc(263, 215, 1.5, 0, Math.PI * 2);
+    wctx.fill();
+    wctx.restore();
+    wctx.restore();
+    wctx.restore();
+
+    wctx.save();
+    wctx.translate(256, 198 + rig.brow * .28);
+    wctx.rotate(rig.brow * Math.PI / 180);
+    wctx.translate(-256, -198);
+    drawPart(wctx, 'brow');
+    wctx.restore();
+
+    if (puppet.smokeOp > .005 && puppet.smokeU > 0 && puppet.smokeU < 1) {
+      const su = puppet.smokeU;
+      wctx.save();
+      wctx.translate(383 + 12 * su, 248 - 17 * su);
+      wctx.scale(.38 + .62 * su, .38 + .62 * su);
+      wctx.translate(-383, -248);
+      drawPart(wctx, 'smoke', puppet.smokeOp);
+      wctx.restore();
+    }
+    if (puppet.flameOp > .005) {
+      const fw = puppet.flameOp, fl = puppet.flameFlick;
+      wctx.save();
+      wctx.translate(382, 249);
+      wctx.rotate((-3 + 7 * Math.sin(fl * 13)) * Math.PI / 180);
+      wctx.scale(.23 + 1.33 * fw, .5 + .82 * fw);
+      wctx.translate(-382, -249);
+      drawPart(wctx, 'flame', fw);
+      wctx.restore();
+    }
+    wctx.restore();
   }
 
   function flex(hinge, target, stiffness, friction, dt) {
@@ -215,7 +728,7 @@ const Stage = (() => {
     if (!rig.override && (!rig.gazeTarget || now > rig.gazeExpire)) {
       rig.idleLookTimer -= dt;
       if (rig.idleLookTimer <= 0 && grid) {
-        const gr = grid.getBoundingClientRect();
+        const gr = gridRect && gridRect.width > 0 ? gridRect : (gridRect = grid.getBoundingClientRect());
         if (gr.width > 0) {
           const rx = gr.left + gr.width * (.22 + ((Math.sin(now * 0.0009) * .5 + .5) * .56));
           const ry = gr.top + gr.height * (.24 + ((Math.cos(now * 0.0013) * .5 + .5) * .52));
@@ -230,17 +743,24 @@ const Stage = (() => {
     }
 
     const stance = [
-      { headRot: 7.8, headX: -5, headY: 12, neckRot: 2.8, wingRot: 5.4, wingScale: .94, jaw: 3.2, throat: .15, brow: 1.3, lid: .64 },
-      { headRot: -2.7, headX: 5, headY: -1, neckRot: 1.8, wingRot: -.25, wingScale: 1.035, jaw: 8.4, throat: .59, brow: 5.6, lid: .84 },
-      { headRot: -2.3, headX: 0, headY: -2, neckRot: -.6, wingRot: -.35, wingScale: 1.015, jaw: 2.8, throat: .19, brow: 2.7, lid: .93 },
-      { headRot: -.6, headX: 0, headY: 0, neckRot: 0, wingRot: .8, wingScale: .99, jaw: 1, throat: .12, brow: .7, lid: 1 }
+      { headRot: 7.4, headX: -5, headY: 11, neckRot: 2.8, wingRot: 6.2, wingScale: .93, jaw: 3.2, throat: .18, brow: 1.3, lid: .66 },
+      { headRot: -3.1, headX: 6, headY: -1, neckRot: 1.8, wingRot: -3.2, wingScale: 1.07, jaw: 8.6, throat: .62, brow: 5.8, lid: .84 },
+      { headRot: -2.4, headX: 1, headY: -2, neckRot: -.6, wingRot: -1.6, wingScale: 1.03, jaw: 3.0, throat: .22, brow: 2.8, lid: .93 },
+      { headRot: -.6, headX: 0, headY: 0, neckRot: 0, wingRot: .6, wingScale: 1.0, jaw: 1.2, throat: .12, brow: .9, lid: 1 }
     ][armor];
     const exhale = breathe(dt);
 
     let targetGaze = { x: 0, y: 0 };
     if (rig.gazeTarget) {
-      targetGaze = worldToLocalGaze(rig.gazeTarget.x, rig.gazeTarget.y);
+      if (!puppet.ready && (!headCTM || now - headCTMTime > 180)) {
+        headCTM = head.getScreenCTM();
+        headCTMTime = now;
+      }
+      targetGaze = worldToLocalGaze(rig.gazeTarget.x, rig.gazeTarget.y, headCTM);
     }
+
+    const damp = (cur, tgt, rate) => cur + (tgt - cur) * (1 - Math.exp(-dt * rate));
+    rig.spinEngage = damp(rig.spinEngage, films !== null && !rig.override ? 1 : 0, 9);
 
     if (rig.override) {
       const ov = rig.override;
@@ -257,56 +777,75 @@ const Stage = (() => {
       if (ov.pupil !== undefined) rig.pupilTarget = ov.pupil;
     } else {
       const gazeHeadBias = targetGaze.y * .45;
-      rig.headXTarget = stance.headX + breathHead * 1.8;
-      rig.headYTarget = stance.headY - breathHead * 2.6;
-      rig.headRotTarget = stance.headRot - breathHead * (2.2 + rage * .35) + gazeHeadBias;
-      rig.neckRotTarget = stance.neckRot - breathNeck * (1.2 + rage * .35);
-      rig.neckScaleTarget = 1 + (breathNeck * .5 + .5) * (.016 + rage * .005);
-      rig.wingRotTarget = stance.wingRot - breathWing * (2.6 + rage * .6);
-      rig.wingScaleTarget = stance.wingScale + (breathWing * .5 + .5) * .03;
-      rig.jawTarget = stance.jaw + exhale + (breathHead * .5 + .5) * (1.6 + rage * .33);
-      rig.throatTarget = stance.throat * (.76 + .24 * breathNeck) + exhale * .15;
-      rig.browTarget = stance.brow;
+      const se = rig.spinEngage;
+      rig.headXTarget = stance.headX + breathHead * 2.2 + 4.2 * se;
+      rig.headYTarget = stance.headY - breathHead * 3.0 - 2.2 * se;
+      rig.headRotTarget = stance.headRot - breathHead * (2.4 + rage * .4) + gazeHeadBias - 2.5 * se;
+      rig.neckRotTarget = stance.neckRot - breathNeck * (1.4 + rage * .38);
+      rig.neckScaleTarget = 1 + (breathNeck * .5 + .5) * (.018 + rage * .006) + .014 * se;
+      rig.wingRotTarget = stance.wingRot - breathWing * (3.2 + rage * .75) - 4.2 * se;
+      rig.wingScaleTarget = stance.wingScale + (breathWing * .5 + .5) * .038 + .055 * se;
+      rig.jawTarget = stance.jaw + exhale + (breathHead * .5 + .5) * (1.8 + rage * .38) + 3.6 * se;
+      rig.throatTarget = stance.throat * (.76 + .24 * breathNeck) + exhale * .15 + .18 * se;
+      rig.browTarget = stance.brow + 2.4 * se;
     }
 
-    const damp = (cur, tgt, rate) => cur + (tgt - cur) * (1 - Math.exp(-dt * rate));
-    const rate = rig.override?.snapRate || 9.5;
-    rig.gaze.x = damp(rig.gaze.x, targetGaze.x, 12);
-    rig.gaze.y = damp(rig.gaze.y, targetGaze.y, 12);
-    rig.pupil = damp(rig.pupil, rig.pupilTarget, 11);
+    const rate = rig.override?.snapRate || 10.5;
+    rig.gaze.x = damp(rig.gaze.x, targetGaze.x, 13);
+    rig.gaze.y = damp(rig.gaze.y, targetGaze.y, 13);
+    rig.pupil = damp(rig.pupil, rig.pupilTarget, 12);
     rig.jaw = damp(rig.jaw, rig.jawTarget, rate);
-    rig.throat = damp(rig.throat, rig.throatTarget, 10);
-    rig.brow = damp(rig.brow, rig.browTarget, 10);
+    rig.throat = damp(rig.throat, rig.throatTarget, 11);
+    rig.brow = damp(rig.brow, rig.browTarget, 11);
     rig.headX = damp(rig.headX, rig.headXTarget, rate);
     rig.headY = damp(rig.headY, rig.headYTarget, rate);
     rig.headRot = damp(rig.headRot, rig.headRotTarget, rate);
     rig.neckRot = damp(rig.neckRot, rig.neckRotTarget, rate);
-    rig.neckScale = damp(rig.neckScale, rig.neckScaleTarget, 8);
+    rig.neckScale = damp(rig.neckScale, rig.neckScaleTarget, 8.5);
     const yielding = portrait.classList.contains('yield');
-    const wingAngle = yielding ? 8 : Math.max(-3, Math.min(7, rig.wingRotTarget));
-    const span = yielding ? .91 : Math.min(wingAngle < 0 ? .995 : 1.04, rig.wingScaleTarget);
-    rig.wingRot = damp(rig.wingRot, wingAngle, 6.8);
-    rig.wingScale = damp(rig.wingScale, span, 5.4);
+    const wingAngle = yielding ? 9 : Math.max(-20, Math.min(12, rig.wingRotTarget));
+    const span = yielding ? .91 : Math.max(.88, Math.min(1.25, rig.wingScaleTarget));
+    rig.wingRot = damp(rig.wingRot, wingAngle, 7.6);
+    rig.wingScale = damp(rig.wingScale, span, 6.2);
     const crown = flex(rig.crown, rig.headRot - .75 * breathNeck, 95, 13, dt);
-    const frill = flex(rig.frill, rig.headRot + .28 * rig.jaw, 115, 11, dt);
+    const frill = flex(rig.frill, rig.headRot + .3 * rig.jaw, 115, 11, dt);
     const membrane = flex(rig.membrane, rig.wingRot - .72 * breathWing, 70, 10, dt);
-    horns?.setAttribute('transform', `rotate(${Math.max(-3, Math.min(3, (crown - rig.headRot) * .35)).toFixed(2)} 211 181)`);
-    fins?.setAttribute('transform', `rotate(${Math.max(-6, Math.min(6, (frill - rig.headRot) * .67)).toFixed(2)} 171 253)`);
-    sail?.setAttribute('transform', `skewX(${Math.max(-1.4, Math.min(1.4, (rig.wingRot - membrane) * -.49)).toFixed(2)})`);
+    const dorsal = flex(rig.dorsal, rig.neckRot + .42 * rig.headRot, 88, 12, dt);
+    const talon = flex(rig.talon, -3.2 * rig.spinEngage - Math.max(0, -rig.headRot) * .22 + breathNeck * .8, 92, 11, dt);
 
-    const lidSquint = rig.override?.eyeScaleY ?? (rig.blinkState > 0 ? stance.lid * (1 - Math.sin(rig.blinkState * Math.PI) * .92) : (yielding ? .5 : stance.lid));
+    const lidSquint = rig.override?.eyeScaleY ?? (rig.blinkState > 0 ? stance.lid * (1 - Math.sin(rig.blinkState * Math.PI) * .92) : (yielding ? .52 : stance.lid));
+    const crownAngle = Math.max(-3.6, Math.min(3.6, (crown - rig.headRot) * .38));
+    const frillAngle = Math.max(-6.5, Math.min(6.5, (frill - rig.headRot) * .72));
+    const sailSkew = Math.max(-2.2, Math.min(2.2, (rig.wingRot - membrane) * -.52));
+    const dorsalAngle = Math.max(-3.2, Math.min(3.2, (dorsal - rig.neckRot) * .42));
+    const talonAngle = Math.max(-5, Math.min(4, talon));
 
-    if (neck) neck.style.transform = `rotate(${rig.neckRot.toFixed(2)}deg) scale(${rig.neckScale.toFixed(4)},${(1 + (rig.neckScale - 1) * .45).toFixed(4)})`;
-    if (head) head.style.transform = `translate(${rig.headX.toFixed(2)}px,${rig.headY.toFixed(2)}px) rotate(${rig.headRot.toFixed(2)}deg)`;
-    if (wing) wing.style.transform = `rotate(${rig.wingRot.toFixed(2)}deg) scaleX(${rig.wingScale.toFixed(4)})`;
-    if (jaw) jaw.style.transform = `rotate(${rig.jaw.toFixed(2)}deg)`;
-    if (tongue) tongue.style.transform = `translateY(${(rig.jaw * .12).toFixed(2)}px)`;
-    if (brow) brow.style.transform = `rotate(${rig.brow.toFixed(2)}deg) translateY(${(rig.brow * .28).toFixed(2)}px)`;
-    if (eye) eye.style.transform = `scaleY(${Math.max(0.06, lidSquint).toFixed(3)})`;
-    if (gazeEl) gazeEl.style.transform = `translate(${rig.gaze.x.toFixed(2)}px,${rig.gaze.y.toFixed(2)}px)`;
-    if (pupilEl) pupilEl.style.transform = `scaleX(${rig.pupil.toFixed(3)})`;
-    if (glintEl) glintEl.style.transform = `translate(${(rig.gaze.x * .22).toFixed(2)}px,${(rig.gaze.y * .22).toFixed(2)}px)`;
-    if (throatFire) throatFire.style.opacity = clamp(rig.throat).toFixed(3);
+    if (!puppet.ready) {
+      if (puppet.imagesReady) syncPuppet();
+      else if (!puppet.decoding) initPuppet();
+    }
+
+    if (puppet.ready) {
+      if (winW !== innerWidth || winH !== innerHeight) refreshLayout();
+      drawPuppet(now, armor, lidSquint, crownAngle, frillAngle, sailSkew, dorsalAngle, talonAngle);
+    } else {
+      if (neck) neck.style.transform = `rotate(${rig.neckRot.toFixed(2)}deg) scale(${rig.neckScale.toFixed(4)},${(1 + (rig.neckScale - 1) * .45).toFixed(4)})`;
+      if (head) head.style.transform = `translate(${rig.headX.toFixed(2)}px,${rig.headY.toFixed(2)}px) rotate(${rig.headRot.toFixed(2)}deg)`;
+      if (wing) wing.style.transform = `rotate(${rig.wingRot.toFixed(2)}deg) scaleX(${rig.wingScale.toFixed(4)})`;
+      if (horns) horns.style.transform = `rotate(${crownAngle.toFixed(2)}deg)`;
+      if (fins) fins.style.transform = `rotate(${frillAngle.toFixed(2)}deg)`;
+      if (sail) sail.style.transform = `skewX(${sailSkew.toFixed(2)}deg)`;
+      if (spines) spines.style.transform = `rotate(${dorsalAngle.toFixed(2)}deg)`;
+      if (claw) claw.style.transform = `rotate(${talonAngle.toFixed(2)}deg)`;
+      if (jaw) jaw.style.transform = `rotate(${rig.jaw.toFixed(2)}deg)`;
+      if (tongue) tongue.style.transform = `translateY(${(rig.jaw * .12).toFixed(2)}px)`;
+      if (brow) brow.style.transform = `rotate(${rig.brow.toFixed(2)}deg) translateY(${(rig.brow * .28).toFixed(2)}px)`;
+      if (eye) eye.style.transform = `scaleY(${Math.max(0.06, lidSquint).toFixed(3)})`;
+      if (gazeEl) gazeEl.style.transform = `translate(${rig.gaze.x.toFixed(2)}px,${rig.gaze.y.toFixed(2)}px)`;
+      if (pupilEl) pupilEl.style.transform = `scaleX(${rig.pupil.toFixed(3)})`;
+      if (glintEl) glintEl.style.transform = `translate(${(rig.gaze.x * .22).toFixed(2)}px,${(rig.gaze.y * .22).toFixed(2)}px)`;
+      if (throatFire) throatFire.style.opacity = clamp(rig.throat).toFixed(3);
+    }
 
     rig.raf = requestAnimationFrame(stepRig);
   }
@@ -401,12 +940,18 @@ const Stage = (() => {
       }
       active = end;
       if (unavailable()) end();
-      else id = requestAnimationFrame(tick);
+      else {
+        refreshLayout();
+        id = requestAnimationFrame(tick);
+      }
     });
   }
 
   function space() {
-    const b = field.getBoundingClientRect();
+    if (!fieldBox || !fieldBox.width || winW !== innerWidth || winH !== innerHeight) {
+      refreshLayout();
+    }
+    const b = fieldBox || field.getBoundingClientRect();
     surface(ctx, b.width, b.height);
     return b;
   }
@@ -414,8 +959,8 @@ const Stage = (() => {
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2 - b.left, y: r.top + r.height / 2 - b.top, w: r.width, h: r.height };
   }
-  function svgPoint(lx, ly, b) {
-    const matrix = head?.getScreenCTM();
+  function svgPoint(lx, ly, b, node = head) {
+    const matrix = node?.getScreenCTM();
     return matrix && {
       x: matrix.a * lx + matrix.c * ly + matrix.e - b.left,
       y: matrix.b * lx + matrix.d * ly + matrix.f - b.top,
@@ -426,8 +971,12 @@ const Stage = (() => {
   function plateAnchor(brokenIndex, b) {
     const pt = typeof Evolution !== 'undefined' && Evolution.platePoint
       ? Evolution.platePoint(brokenIndex)
-      : { cx: 277, cy: 249 };
-    return svgPoint(pt.cx, pt.cy, b);
+      : { cx: 218, cy: 334 };
+    if (puppet.ready && !quiet()) {
+      const s = neckToScreen(pt.cx, pt.cy);
+      if (s) return { x: s.x - b.left, y: s.y - b.top, size: s.size, angle: s.angle };
+    }
+    return svgPoint(pt.cx, pt.cy, b, neck || head);
   }
   function muzzleVector(b, jawDeg = 16) {
     const bx = Number(muzzleBase?.getAttribute('cx')) || 326;
@@ -479,19 +1028,25 @@ const Stage = (() => {
       const reach = ease(clamp(elapsed / 230));
       const x = mix(a.x, z.x, reach);
       ctx.save();
-      ctx.globalAlpha = opacity * .9;
-      ctx.shadowColor = glow;
-      ctx.shadowBlur = 12;
-      ctx.strokeStyle = glow;
-      ctx.lineWidth = 5;
       ctx.lineCap = 'round';
+      ctx.globalAlpha = opacity * .26;
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 12;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(x, a.y);
       ctx.stroke();
 
+      ctx.globalAlpha = opacity * .72;
+      ctx.lineWidth = 5.4;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(x, a.y);
+      ctx.stroke();
+
+      ctx.globalAlpha = opacity * .98;
       ctx.strokeStyle = core;
-      ctx.lineWidth = 2.1;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(x, a.y);
@@ -529,23 +1084,26 @@ const Stage = (() => {
     gradient.addColorStop(.55, '#ffd786aa');
     gradient.addColorStop(1, '#fff8de');
     ctx.save();
-    ctx.strokeStyle = gradient;
     ctx.lineCap = 'round';
-    ctx.shadowBlur = 10;
-    ctx.shadowColor = '#ffb65e';
-    ctx.lineWidth = 1.8 + Math.sin(Math.PI * p) * 2.8;
+    const w = 1.8 + Math.sin(Math.PI * p) * 2.8;
     ctx.beginPath();
     ctx.moveTo(tail.x, tail.y);
     for (let k = 1; k <= 8; k++) {
       const q = path(mix(Math.max(0, p - .32), p, k / 8));
       ctx.lineTo(q.x, q.y);
     }
+    ctx.globalAlpha = .32;
+    ctx.strokeStyle = '#ffb65e';
+    ctx.lineWidth = w + 6.5;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = w;
     ctx.stroke();
 
     ctx.translate(tip.x, tip.y);
     ctx.rotate(angle);
     ctx.scale(length, length);
-    ctx.shadowBlur = 10;
     ctx.fillStyle = '#fff5cb';
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -829,6 +1387,23 @@ const Stage = (() => {
   const foilColors = ['#ff5b2d', '#ffa32f', '#ffcd59', '#ffed9b', '#ff7b38', '#ffd678'];
 
   function mouthAnchor(b) {
+    if (puppet.ready && !quiet()) {
+      const bx = Number(muzzleBase?.getAttribute('cx')) || 330;
+      const by = Number(muzzleBase?.getAttribute('cy')) || 254;
+      const mx = Number(muzzle?.getAttribute('cx')) || 388;
+      const my = Number(muzzle?.getAttribute('cy')) || 251;
+      const p0 = headToScreen(bx, by);
+      const up = headToScreen(mx, my);
+      const lo = jawToScreen(mx, my);
+      if (p0 && up && lo) {
+        const rad = rig.headRot * Math.PI / 180;
+        const x = mix(up.x, lo.x, .45) - Math.cos(rad) * 9 * up.size - b.left;
+        const y = mix(up.y, lo.y, .45) - Math.sin(rad) * 9 * up.size - b.top;
+        const dx = up.x - p0.x, dy = up.y - p0.y;
+        const len = Math.hypot(dx, dy) || 1;
+        return { x, y, ux: dx / len, uy: dy / len, size: up.size };
+      }
+    }
     const m = muzzleVector(b, 0);
     const upper = head?.getScreenCTM(), lower = jaw?.getScreenCTM();
     if (!upper || !lower) return m;
@@ -1169,13 +1744,8 @@ const Stage = (() => {
       const alpha = Math.sin(Math.PI * u);
       if (award && i % fx.coinMod === 0) {
         const y = h * (u * 1.3 - .14) - r * 4 * Math.sin(a + p * 5);
-        ink.save();
-        ink.translate(x, y); ink.rotate(a + p * 4); ink.scale(.15 + .85 * Math.abs(Math.cos(a + p * 13)), 1);
-        ink.globalAlpha = alpha;
-        ink.beginPath(); ink.arc(0, 0, r, 0, Math.PI * 2);
-        ink.fillStyle = tier === 'peak' && i % 4 === 0 ? '#32e89d' : '#e3932c'; ink.fill();
-        ink.lineWidth = r * .22; ink.strokeStyle = '#ffe190'; ink.stroke();
-        drawStar(ink, 0, 0, r * .87, '#fff5b9', alpha); ink.restore();
+        const emerald = (tier === 'peak' || tier === 'dragon' || tier === 'big') && i % 4 === 0;
+        Forge.coin(ink, x, y, r * 1.15, a + p * 5.2, emerald, alpha);
       } else {
         const y = h * (.5 + Math.sin(a) * (.1 + .56 * u));
         drawStar(ink, x, y, r * 1.45, i % 2 ? fx.sA : fx.sB, alpha);
@@ -1375,5 +1945,5 @@ const Stage = (() => {
     };
   }
 
-  return { quiet, present, enterHunt, close, options, rolling, addFilm, watchReel, focusBoard, resetRig, debugMetrics, skipped: () => skipped };
+  return { quiet, present, enterHunt, close, options, rolling, addFilm, watchReel, focusBoard, resetRig, dragonPoint, debugMetrics, skipped: () => skipped };
 })();

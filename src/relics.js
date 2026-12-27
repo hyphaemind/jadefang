@@ -77,11 +77,26 @@ const Relics = (() => {
     const set = tiles.get(key);
     if (!set) return;
     const layers = mode ? [set[mode]] : set.parts;
-    el.replaceChildren(...layers.map(part => {
-      const copy = tile(part.className, part.width);
-      copy.getContext('2d').drawImage(part, 0, 0);
-      return copy;
-    }));
+    const existing = el.children;
+    const count = layers.length;
+    while (existing.length > count) el.lastElementChild.remove();
+    for (let i = 0; i < count; i++) {
+      const part = layers[i];
+      let copy = existing[i];
+      if (!copy || copy.tagName !== 'CANVAS') {
+        copy = tile(part.className, part.width);
+        if (existing[i]) existing[i].replaceWith(copy);
+        else el.append(copy);
+      } else {
+        if (copy.className !== part.className) copy.className = part.className;
+        if (copy.width !== part.width || copy.height !== part.width) {
+          copy.width = copy.height = part.width;
+        }
+      }
+      const ink = copy.getContext('2d');
+      ink.clearRect(0, 0, copy.width, copy.height);
+      ink.drawImage(part, 0, 0);
+    }
     el.classList.add('painted');
   }
 

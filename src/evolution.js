@@ -19,72 +19,72 @@ const Evolution = (() => {
   const PLATE_SPECS = [
     {
       id: 0,
-      cx: 277,
-      cy: 249,
-      base: 'M256,238 L279,230 L299,243 L292,265 L268,272 L254,257 Z',
-      rim: 'M259,239 L278,233 L296,244 L290,263 L269,269 L257,256 Z',
+      cx: 218,
+      cy: 334,
+      base: 'M196,318 L222,308 L242,321 L237,350 L216,362 L194,345 Z',
+      rim: 'M199,320 L222,311 L239,323 L234,348 L216,358 L197,344 Z',
       facets: [
-        { d: 'M259,239 L278,233 L276,249 Z', fill: 'url(#evo-jade-hi)' },
-        { d: 'M278,233 L296,244 L276,249 Z', fill: 'url(#evo-jade-bright)' },
-        { d: 'M296,244 L290,263 L276,249 Z', fill: 'url(#evo-jade-mid)' },
-        { d: 'M290,263 L269,269 L276,249 Z', fill: 'url(#evo-jade-deep)' },
-        { d: 'M269,269 L257,256 L259,239 L276,249 Z', fill: 'url(#evo-jade-mid)' }
+        { d: 'M199,320 L222,311 L218,334 Z', fill: 'url(#evo-jade-hi)' },
+        { d: 'M222,311 L239,323 L218,334 Z', fill: 'url(#evo-jade-bright)' },
+        { d: 'M239,323 L234,348 L218,334 Z', fill: 'url(#evo-jade-mid)' },
+        { d: 'M234,348 L216,358 L218,334 Z', fill: 'url(#evo-jade-deep)' },
+        { d: 'M216,358 L197,344 L199,320 L218,334 Z', fill: 'url(#evo-jade-shadow)' }
       ],
-      glint: 'M264,240 L278,235 L291,244',
-      rivets: [[262, 241], [278, 235], [293, 245], [270, 266]]
+      glint: 'M203,321 L222,314 L235,324',
+      rivets: [[201, 322], [222, 313], [236, 324], [216, 354]]
     },
     {
       id: 1,
-      cx: 241,
-      cy: 266,
-      base: 'M213,253 L242,237 L267,249 L262,282 L233,294 L212,276 Z',
-      rim: 'M216,254 L242,240 L264,251 L259,280 L234,291 L215,274 Z',
+      cx: 227,
+      cy: 391,
+      base: 'M201,372 L231,360 L255,376 L250,411 L225,425 L199,404 Z',
+      rim: 'M205,374 L231,364 L251,378 L246,408 L225,420 L203,402 Z',
       facets: [
-        { d: 'M216,254 L242,240 L240,265 Z', fill: 'url(#evo-jade-hi)' },
-        { d: 'M242,240 L264,251 L240,265 Z', fill: 'url(#evo-jade-bright)' },
-        { d: 'M264,251 L259,280 L240,265 Z', fill: 'url(#evo-jade-mid)' },
-        { d: 'M259,280 L234,291 L240,265 Z', fill: 'url(#evo-jade-deep)' },
-        { d: 'M234,291 L215,274 L216,254 L240,265 Z', fill: 'url(#evo-jade-shadow)' }
+        { d: 'M205,374 L231,364 L227,391 Z', fill: 'url(#evo-jade-hi)' },
+        { d: 'M231,364 L251,378 L227,391 Z', fill: 'url(#evo-jade-bright)' },
+        { d: 'M251,378 L246,408 L227,391 Z', fill: 'url(#evo-jade-mid)' },
+        { d: 'M246,408 L225,420 L227,391 Z', fill: 'url(#evo-jade-deep)' },
+        { d: 'M225,420 L203,402 L205,374 L227,391 Z', fill: 'url(#evo-jade-shadow)' }
       ],
-      glint: 'M221,254 L242,242 L260,252',
-      rivets: [[219, 255], [242, 242], [260, 252], [235, 287]]
+      glint: 'M210,375 L231,366 L247,379',
+      rivets: [[208, 376], [231, 366], [248, 379], [225, 416]]
     },
     {
       id: 2,
-      cx: 199,
-      cy: 294,
-      base: 'M169,278 L201,259 L231,275 L227,315 L193,332 L168,308 Z',
-      rim: 'M173,280 L201,263 L227,277 L223,312 L194,328 L172,306 Z',
+      cx: 258,
+      cy: 452,
+      base: 'M228,430 L262,416 L290,435 L284,476 L255,492 L225,468 Z',
+      rim: 'M232,433 L262,420 L286,437 L280,472 L255,487 L229,465 Z',
       facets: [
-        { d: 'M173,280 L201,263 L199,294 Z', fill: 'url(#evo-jade-hi)' },
-        { d: 'M201,263 L227,277 L199,294 Z', fill: 'url(#evo-jade-bright)' },
-        { d: 'M227,277 L223,312 L199,294 Z', fill: 'url(#evo-jade-mid)' },
-        { d: 'M223,312 L194,328 L199,294 Z', fill: 'url(#evo-jade-deep)' },
-        { d: 'M194,328 L172,306 L173,280 L199,294 Z', fill: 'url(#evo-jade-shadow)' }
+        { d: 'M232,433 L262,420 L258,452 Z', fill: 'url(#evo-jade-hi)' },
+        { d: 'M262,420 L286,437 L258,452 Z', fill: 'url(#evo-jade-bright)' },
+        { d: 'M286,437 L280,472 L258,452 Z', fill: 'url(#evo-jade-mid)' },
+        { d: 'M280,472 L255,487 L258,452 Z', fill: 'url(#evo-jade-deep)' },
+        { d: 'M255,487 L229,465 L232,433 L258,452 Z', fill: 'url(#evo-jade-shadow)' }
       ],
-      glint: 'M178,280 L201,266 L223,278',
-      rivets: [[176, 281], [201, 266], [223, 279], [195, 323]]
+      glint: 'M237,434 L262,423 L282,438',
+      rivets: [[235, 435], [262, 423], [282, 439], [255, 482]]
     }
   ];
 
   const FISSURE_PATHS = [
     [
-      'M261,246 L274,243 L283,249 L295,246',
-      'M274,243 L280,235 L289,236',
-      'M283,249 L287,259 L278,268',
-      'M267,254 L276,258 L282,251'
+      'M201,330 L214,327 L225,334 L238,330',
+      'M214,327 L221,316 L230,318',
+      'M225,334 L229,347 L218,357',
+      'M206,342 L217,344 L224,336'
     ],
     [
-      'M219,264 L234,259 L246,267 L262,262',
-      'M234,259 L241,247 L253,245',
-      'M246,267 L252,281 L241,289',
-      'M224,276 L236,278 L244,269'
+      'M207,387 L223,382 L236,392 L251,387',
+      'M223,382 L231,369 L243,371',
+      'M236,392 L241,408 L228,418',
+      'M212,402 L226,404 L234,394'
     ],
     [
-      'M174,294 L192,286 L206,296 L224,291',
-      'M192,286 L201,271 L216,268',
-      'M206,296 L212,314 L198,324',
-      'M180,310 L194,309 L204,298'
+      'M234,448 L253,441 L268,453 L286,447',
+      'M253,441 L263,426 L276,428',
+      'M268,453 L274,472 L258,484',
+      'M239,465 L256,467 L266,455'
     ]
   ];
 
@@ -153,22 +153,25 @@ const Evolution = (() => {
   function buildFissures() {
     const group = svgEl('g', { class: 'evo-fissures' });
     const chipFacets = [
-      'M257 244l10-7 9-3-4 5-8 2Zm33 5 4-3-3 12-5 4 3-8Zm-22 17 10-2-7 5Z',
-      'M216 261l14-9 10-7-1 6-14 8Zm42 3 5-7-2 15-6 10 1-10Zm-24 22 7 1-6 4Z',
-      'M173 288l16-12 10-7-3 8-17 7Zm47 10 5-10-3 18-8 9 4-11Zm-26 22 7-3-6 8-4-6Z'
+      'M197,323 L213,312 L224,313 L216,320 L205,324 Z M234,330 L240,325 L236,345 L229,350 L232,338 Z M210,354 L222,352 L216,360 Z',
+      'M203,378 L222,365 L234,366 L225,374 L212,379 Z M246,385 L252,379 L248,405 L239,412 L243,397 Z M219,415 L233,413 L225,422 Z',
+      'M230,437 L252,422 L266,423 L255,433 L240,439 Z M280,445 L287,438 L282,469 L272,478 L276,459 Z M248,482 L265,479 L255,489 Z'
     ];
     FISSURE_PATHS.forEach((paths, idx) => {
       const spec = PLATE_SPECS[idx];
       const cluster = svgEl('g', { class: `evo-fissure evo-fissure-${idx + 1}` });
       cluster.append(svgEl('path', {
-        d: spec.rim, fill: 'url(#evo-rupture)', stroke: '#391e1d', 'stroke-width': '2.4', opacity: '.90'
+        d: spec.base, fill: '#0b0408', stroke: '#3a1a16', 'stroke-width': '2.4', opacity: '.95'
       }));
       cluster.append(svgEl('path', {
-        d: chipFacets[idx], fill: '#5f372b', stroke: '#e18647', 'stroke-width': '.65', 'stroke-opacity': '.73'
+        d: spec.rim, fill: 'url(#evo-rupture)', stroke: '#7a2c16', 'stroke-width': '1.6', opacity: '.94'
+      }));
+      cluster.append(svgEl('path', {
+        d: chipFacets[idx], fill: '#7d4d2c', stroke: '#ffd082', 'stroke-width': '.75', 'stroke-opacity': '.82'
       }));
       const d = paths.join(' ');
       for (const [stroke, width, opacity] of [
-        ['#9b2717', 8.8, .65], ['#ef531a', 5.4, .83], ['#ffc14e', 2.5, .98], ['#fff7ce', .92, .98]
+        ['#a82612', 9.2, .68], ['#f55818', 5.6, .86], ['#ffc752', 2.6, .98], ['#fff9d6', 1.05, 1]
       ]) {
         cluster.append(svgEl('path', { d, fill: 'none', stroke, 'stroke-width': width, opacity }));
       }
@@ -249,37 +252,40 @@ const Evolution = (() => {
     const crest = svgEl('g', { id: 'wyrm-crest-aura' });
     const t2 = svgEl('g', { class: 'evo-crest-tier evo-crest-t2' });
     t2.append(svgEl('path', {
-      d: 'M218,195 Q206,184 198,176 M198,214 Q185,203 176,196',
+      d: 'M216,170 Q186,142 152,108 M194,186 Q164,166 132,144',
       fill: 'none',
       stroke: 'url(#evo-crest-blaze)',
-      'stroke-width': '2.2',
+      'stroke-width': '2.4',
       'stroke-linecap': 'round',
-      opacity: '.72'
+      opacity: '.76'
     }));
 
     const t1 = svgEl('g', { class: 'evo-crest-tier evo-crest-t1' });
     t1.append(svgEl('path', {
-      d: 'M214,188 Q195,168 182,152 M184,212 Q165,194 150,180 M208,314 Q194,327 184,337',
+      d: 'M222,164 Q182,126 128,78 M248,162 Q220,124 180,86 M192,190 Q152,164 104,128',
       fill: 'none',
       stroke: 'url(#evo-crest-blaze)',
-      'stroke-width': '2.6',
+      'stroke-width': '2.8',
       'stroke-linecap': 'round',
-      opacity: '.82'
+      opacity: '.86'
     }));
 
     const t0 = svgEl('g', { class: 'evo-crest-tier evo-crest-t0' });
     t0.append(svgEl('path', {
-      d: 'M234,184 Q220,160 212,140 M196,184 Q174,155 156,132 M168,224 Q146,204 128,186 M194,318 Q176,336 164,348',
+      d: 'M224,162 Q180,122 124,74 M252,160 Q222,120 174,80 M194,190 Q150,162 98,122',
       fill: 'none',
-      stroke: 'url(#evo-crest-blaze)',
-      'stroke-width': '3',
-      'stroke-linecap': 'round',
-      opacity: '.88'
+      stroke: '#ff7018',
+      'stroke-width': '6',
+      'stroke-opacity': '.34',
+      'stroke-linecap': 'round'
     }));
     t0.append(svgEl('path', {
-      d: 'M242,196 Q256,194 266,204 Q256,201 244,204 Z',
-      fill: '#fff1a6',
-      opacity: '.85'
+      d: 'M224,162 Q180,122 124,74 M252,160 Q222,120 174,80 M194,190 Q150,162 98,122',
+      fill: 'none',
+      stroke: 'url(#evo-crest-blaze)',
+      'stroke-width': '2.6',
+      'stroke-linecap': 'round',
+      opacity: '.94'
     }));
 
     crest.append(t2, t1, t0);
@@ -290,39 +296,39 @@ const Evolution = (() => {
     const aura = svgEl('g', { id: 'wyrm-wing-aura' });
     const t2 = svgEl('g', { class: 'evo-wing-tier evo-wing-t2' });
     t2.append(svgEl('path', {
-      d: 'M158,330 Q130,272 104,218 M152,338 Q116,304 82,276 M146,348 Q110,335 76,326',
+      d: 'M114,102 Q78,86 42,88 M114,102 Q68,134 36,174 M114,102 Q72,202 46,270',
       fill: 'none',
-      stroke: '#ff9c38',
-      'stroke-width': '1.7',
+      stroke: '#ffab3d',
+      'stroke-width': '2',
       'stroke-linecap': 'round',
-      opacity: '.58'
+      opacity: '.62'
     }));
 
     const t1 = svgEl('g', { class: 'evo-wing-tier evo-wing-t1' });
     t1.append(svgEl('path', {
-      d: 'M160,322 Q132,250 106,174 M152,332 Q112,282 70,242 M146,344 Q104,324 62,312',
+      d: 'M114,102 Q78,86 38,88 M114,102 Q68,134 32,178 M114,102 Q72,202 42,274 M114,102 Q90,278 72,360',
       fill: 'none',
-      stroke: '#ffd364',
-      'stroke-width': '2',
+      stroke: '#ffd666',
+      'stroke-width': '2.4',
       'stroke-linecap': 'round',
-      opacity: '.72'
+      opacity: '.78'
     }));
 
     const t0 = svgEl('g', { class: 'evo-wing-tier evo-wing-t0' });
     t0.append(svgEl('path', {
-      d: 'M162,318 Q138,242 114,158 M156,328 Q114,274 68,230 M148,342 Q104,320 58,304',
+      d: 'M114,102 Q78,86 38,88 M114,102 Q68,134 32,178 M114,102 Q72,202 42,274 M114,102 Q90,278 72,360',
       fill: 'none',
-      stroke: '#ff8a28',
-      'stroke-width': '4.2',
-      'stroke-opacity': '.38',
+      stroke: '#ff7b1c',
+      'stroke-width': '6',
+      'stroke-opacity': '.36',
       'stroke-linecap': 'round'
     }));
     t0.append(svgEl('path', {
-      d: 'M162,318 Q138,242 114,158 M156,328 Q114,274 68,230 M148,342 Q104,320 58,304',
+      d: 'M114,102 Q78,86 38,88 M114,102 Q68,134 32,178 M114,102 Q72,202 42,274 M114,102 Q90,278 72,360',
       fill: 'none',
-      stroke: '#ffe794',
-      'stroke-width': '1.6',
-      'stroke-opacity': '.82',
+      stroke: '#fff2a6',
+      'stroke-width': '1.9',
+      'stroke-opacity': '.9',
       'stroke-linecap': 'round'
     }));
 
@@ -334,6 +340,8 @@ const Evolution = (() => {
     if (armorReady && document.getElementById('wyrm-armor')?.isConnected) return true;
     const svg = document.querySelector('.portrait .plate > svg');
     const head = document.getElementById('wyrm-head');
+    const neck = document.getElementById('wyrm-neck');
+    const claw = document.getElementById('wyrm-claw');
     const wing = document.getElementById('wyrm-wing');
     const eye = document.getElementById('wyrm-eye');
     if (!svg || !head) return false;
@@ -343,13 +351,16 @@ const Evolution = (() => {
     shardLayer = svgEl('g', { class: 'evo-shards' });
     armor.append(buildFissures(), buildPlates(), shardLayer);
 
-    const crest = buildCrestAura();
-    if (eye && eye.parentNode === head) {
-      head.insertBefore(crest, eye);
-      head.insertBefore(armor, eye);
+    if (neck) {
+      if (claw && claw.parentNode === neck) neck.insertBefore(armor, claw);
+      else neck.append(armor);
     } else {
-      head.append(crest, armor);
+      head.append(armor);
     }
+
+    const crest = buildCrestAura();
+    if (eye && eye.parentNode === head) head.insertBefore(crest, eye);
+    else head.append(crest);
 
     if (wing) (wing.querySelector('#wyrm-sail') || wing).append(buildWingAura());
     armorReady = true;
@@ -357,7 +368,7 @@ const Evolution = (() => {
   }
 
   function spawnShatter(spec, tier = 1) {
-    if (!shardLayer) return;
+    if (!shardLayer || document.querySelector('.plate.puppet-ready')) return;
     const scaleBoost = 1 + (tier - 1) * .35;
     const flash = svgEl('path', {
       d: 'M0,-28 L5,-5 L28,0 L5,5 L0,28 L-5,5 L-28,0 L-5,-5 Z',
@@ -540,9 +551,10 @@ const Evolution = (() => {
     const burst = reveal * (1 - smoothstep(.22, .59, p));
     if (burst <= 0) return;
     const plate = platePoint(2);
-    const m = document.getElementById('wyrm-head')?.getScreenCTM();
-    const ox = m ? m.a * plate.cx + m.c * plate.cy + m.e : origin.x;
-    const oy = m ? m.b * plate.cx + m.d * plate.cy + m.f : origin.y;
+    const live = typeof Stage !== 'undefined' && Stage.dragonPoint ? Stage.dragonPoint(plate.cx, plate.cy) : null;
+    const m = live ? null : (document.getElementById('wyrm-neck') || document.getElementById('wyrm-head'))?.getScreenCTM();
+    const ox = live ? live.x : (m ? m.a * plate.cx + m.c * plate.cy + m.e : origin.x);
+    const oy = live ? live.y : (m ? m.b * plate.cx + m.d * plate.cy + m.f : origin.y);
     const scale = Math.max(79, Math.min(240, Math.min(w, h) * .32));
     const out = smoothstep(0, .43, p);
     const r = scale * (.31 + out * 1.06);
@@ -975,5 +987,5 @@ const Evolution = (() => {
     }
   }
 
-  return { setArmor, setVault, sweep, relics, platePoint, vaultHoard };
+  return { setArmor, setVault, sweep, relics, platePoint, vaultHoard, ensureArmor: ensureArmorNodes };
 })();

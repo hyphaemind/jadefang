@@ -34,15 +34,23 @@
         <path d="M500 2L540 54L610 21L598 94L640 112L592 145L595 179L500 217L405 179L408 145L360 112L402 94L390 21L460 54Z" fill="url(#jf-scale)" stroke="#251624" stroke-width="12"/>
         <path d="M500 2L540 54L610 21L598 94L640 112L592 145L595 179L500 217L405 179L408 145L360 112L402 94L390 21L460 54Z" stroke-width="5"/>
         <circle cx="500" cy="118" r="97" stroke="#321d15" stroke-width="10" fill="url(#jf-brass)"/>
+        <circle cx="500" cy="118" r="93" fill="none" stroke="#fff9cc" stroke-width="1.6" opacity=".82"/>
         <circle cx="500" cy="118" r="88" fill="url(#jf-velvet)" stroke-width="3"/>
         <circle cx="500" cy="118" r="80" stroke-dasharray="2 9" stroke-width="4"/>
+        <g fill="#fff5be" stroke="#5c3014" stroke-width="1.5">
+          <circle cx="430" cy="118" r="4.2"/><circle cx="570" cy="118" r="4.2"/>
+          <circle cx="500" cy="48" r="4.2"/><circle cx="500" cy="188" r="4.2"/>
+        </g>
         <path d="M119 200L342 210L411 190L500 213L589 190L658 210L881 200L846 256L904 313L852 376L887 429L731 422L500 487L269 422L113 429L148 376L96 313L154 256Z" fill="url(#jf-velvet)" stroke-width="4"/>
+        <path d="M132 210L344 219L412 200L500 222L588 200L656 219L868 210M126 420L270 413L500 477L730 413L874 420" fill="none" stroke="#fff6c4" stroke-width="1.4" opacity=".68"/>
         <path d="M160 225Q500 274 840 225M152 403Q500 364 848 403" fill="none" opacity=".52"/>
         <path d="M200 410Q500 370 800 410L750 435L785 462Q500 434 215 462L250 435Z" fill="url(#jf-velvet)" stroke-width="3"/>
         <path d="M380 191L500 154L620 191L500 248Z" stroke-width="5" fill="url(#jf-scale)"/>
+        <path d="M394 191L500 162L500 238Z" fill="#fffad6" opacity=".24" stroke="none"/>
         <path d="M500 465L529 490L500 526L471 490Z" fill="url(#jf-scale)" stroke-width="6"/>
         <path d="M500 471L516 490L500 514L484 490Z" fill="var(--hue)" stroke-width="2"/>
         <path d="M500 472L499 490L485 490Z" fill="#ffffd9" stroke="none"/>
+        <path d="M500 472L515 490L500 490Z" fill="#fff4b8" opacity=".42" stroke="none"/>
       </g>
       <use href="#jf-rail"/><use href="#jf-rail" transform="translate(1000 0) scale(-1 1)"/>
     </svg>

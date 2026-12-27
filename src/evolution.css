@@ -32,14 +32,6 @@ main {
   opacity: 1;
 }
 
-.portrait[data-armor="1"] .evo-fissure {
-  filter: drop-shadow(0 0 4px #ff8a24cc);
-}
-
-.portrait[data-armor="0"] .evo-fissure {
-  filter: drop-shadow(0 0 7px #ffb338ee);
-}
-
 .evo-crest-tier,
 .evo-wing-tier {
   opacity: 0;
@@ -47,69 +39,87 @@ main {
 }
 
 .portrait[data-armor="2"] .evo-crest-t2,
-.portrait[data-armor="1"] .evo-crest-t2,
-.portrait[data-armor="1"] .evo-crest-t1,
-.portrait[data-armor="0"] .evo-crest-t2,
-.portrait[data-armor="0"] .evo-crest-t1,
-.portrait[data-armor="0"] .evo-crest-t0 {
+.portrait[data-armor="2"] .evo-wing-t2 {
   opacity: 1;
 }
 
-.portrait[data-armor="2"] .evo-wing-t2,
-.portrait[data-armor="1"] .evo-wing-t2,
-.portrait[data-armor="1"] .evo-wing-t1,
-.portrait[data-armor="0"] .evo-wing-t2,
-.portrait[data-armor="0"] .evo-wing-t1,
+.portrait[data-armor="1"] .evo-crest-t1,
+.portrait[data-armor="1"] .evo-wing-t1 {
+  opacity: 1;
+}
+
+.portrait[data-armor="0"] .evo-crest-t0,
 .portrait[data-armor="0"] .evo-wing-t0 {
   opacity: 1;
 }
 
-.portrait[data-armor="2"] #wyrm-eye {
-  filter: saturate(1.8) brightness(1.48) drop-shadow(0 0 5px #ff7733);
+.portrait::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 46% 48% at 46% 52%, #24e89c40, #0d7a5e18 52%, transparent 76%);
+  transition: opacity .35s ease;
 }
 
-.portrait[data-armor="2"] #iris stop:first-child { stop-color: #fff6be; }
-.portrait[data-armor="2"] #iris stop:nth-child(2) { stop-color: #ffb845; }
-.portrait[data-armor="2"] #iris stop:nth-child(3) { stop-color: #ea521c; }
-.portrait[data-armor="2"] #iris stop:last-child { stop-color: #7c1e22; }
+.portrait[data-armor="2"]::before {
+  background: radial-gradient(ellipse 48% 50% at 46% 52%, #5cf2a44a, #ff993818 50%, transparent 76%);
+}
 
-.portrait[data-armor="1"] #wyrm-eye {
-  filter: saturate(2) brightness(1.62) drop-shadow(0 0 8px #ff9138) drop-shadow(0 0 3px #ffe28a);
+.portrait[data-armor="1"]::before {
+  background: radial-gradient(ellipse 50% 52% at 46% 52%, #ff993852, #e0461820 50%, transparent 76%);
+}
+
+.portrait[data-armor="0"]::before,
+body.vault .portrait::before {
+  background: radial-gradient(ellipse 54% 56% at 46% 52%, #ffaa3c66, #eb4b1629 52%, transparent 78%);
+}
+
+.portrait[data-armor="2"] #wyrm-eye-glow {
+  opacity: .68;
+}
+
+.portrait[data-armor="2"] #iris stop:first-child { stop-color: #fff8cc; }
+.portrait[data-armor="2"] #iris stop:nth-child(2) { stop-color: #ffc245; }
+.portrait[data-armor="2"] #iris stop:nth-child(3) { stop-color: #f0541a; }
+.portrait[data-armor="2"] #iris stop:last-child { stop-color: #821b1e; }
+
+.portrait[data-armor="1"] #wyrm-eye-glow {
+  opacity: .88;
 }
 
 .portrait[data-armor="1"] #iris stop:first-child { stop-color: #ffffff; }
-.portrait[data-armor="1"] #iris stop:nth-child(2) { stop-color: #ffd359; }
+.portrait[data-armor="1"] #iris stop:nth-child(2) { stop-color: #ffdc5e; }
 .portrait[data-armor="1"] #iris stop:nth-child(3) { stop-color: #ff691f; }
-.portrait[data-armor="1"] #iris stop:last-child { stop-color: #9e1e19; }
+.portrait[data-armor="1"] #iris stop:last-child { stop-color: #a61e18; }
 
-.portrait[data-armor="0"] #wyrm-eye {
-  filter: saturate(2.15) brightness(1.8) drop-shadow(0 0 11px #ffb444) drop-shadow(0 0 5px #fff5b0);
+.portrait[data-armor="0"] #wyrm-eye-glow {
+  opacity: 1;
 }
 
 .portrait[data-armor="0"] #iris stop:first-child { stop-color: #ffffff; }
-.portrait[data-armor="0"] #iris stop:nth-child(2) { stop-color: #fff185; }
-.portrait[data-armor="0"] #iris stop:nth-child(3) { stop-color: #ff9c29; }
-.portrait[data-armor="0"] #iris stop:last-child { stop-color: #c43018; }
+.portrait[data-armor="0"] #iris stop:nth-child(2) { stop-color: #fff494; }
+.portrait[data-armor="0"] #iris stop:nth-child(3) { stop-color: #ffa029; }
+.portrait[data-armor="0"] #iris stop:last-child { stop-color: #cf3016; }
 
-.portrait[data-armor="0"] #wyrm-throat-fire,
-.portrait.hurt-2 #wyrm-throat-fire,
-.portrait.hurt-3 #wyrm-throat-fire,
-.portrait.breach #wyrm-throat-fire,
-body.vault .portrait:not(.charge) #wyrm-throat-fire {
-  filter: hue-rotate(-118deg) saturate(1.9) brightness(1.25);
-}
+.portrait[data-armor="0"] #throat-furnace stop:first-child,
+.portrait.hurt-2 #throat-furnace stop:first-child,
+.portrait.hurt-3 #throat-furnace stop:first-child,
+.portrait.breach #throat-furnace stop:first-child,
+body.vault .portrait:not(.charge) #throat-furnace stop:first-child { stop-color: #fff8c4; }
 
-.portrait[data-armor="2"] #wyrm-wing {
-  filter: saturate(1.06) brightness(1.06) sepia(.12) hue-rotate(-8deg) drop-shadow(0 0 4px #ff833840);
-}
+.portrait[data-armor="0"] #throat-furnace stop:nth-child(2),
+.portrait.hurt-2 #throat-furnace stop:nth-child(2),
+.portrait.hurt-3 #throat-furnace stop:nth-child(2),
+.portrait.breach #throat-furnace stop:nth-child(2),
+body.vault .portrait:not(.charge) #throat-furnace stop:nth-child(2) { stop-color: #ffb02e; }
 
-.portrait[data-armor="1"] #wyrm-wing {
-  filter: saturate(1.32) brightness(1.16) sepia(.28) hue-rotate(-18deg) drop-shadow(0 0 8px #ff7d2a78);
-}
-
-.portrait[data-armor="0"] #wyrm-wing {
-  filter: saturate(1.55) brightness(1.26) sepia(.4) hue-rotate(-26deg) drop-shadow(0 0 13px #ff9d3ba6);
-}
+.portrait[data-armor="0"] #throat-furnace stop:nth-child(3),
+.portrait.hurt-2 #throat-furnace stop:nth-child(3),
+.portrait.hurt-3 #throat-furnace stop:nth-child(3),
+.portrait.breach #throat-furnace stop:nth-child(3),
+body.vault .portrait:not(.charge) #throat-furnace stop:nth-child(3) { stop-color: #f04d16; }
 
 .portrait[data-armor="2"] .cast-light {
   background: radial-gradient(ellipse at 40% 52%, #ff823d33, transparent 66%);

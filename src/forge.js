@@ -43,6 +43,7 @@ const Forge = (() => {
       load(key, getComputedStyle(probe).getPropertyValue('--img').replace(/^\s*url\(["']?|["']?\)\s*$/g, ''), 256, 256);
     }
     probe.remove();
+    idle(() => { raster('vault-coin', .9); raster('E', .38); });
   }
 
   // SVG images are expensive to redraw, so each part is rasterized once per size.
@@ -296,6 +297,41 @@ const Forge = (() => {
     ctx.restore();
   }
 
+  function coin(ctx, x, y, r, spin, emerald = false, alpha = 1) {
+    if (alpha <= 0 || r <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= clamp(alpha);
+    ctx.translate(x, y);
+    if (emerald) {
+      ctx.rotate(spin * .55);
+      const image = rasters.get('E') ?? raster('E', .38);
+      if (image) {
+        const s = r * 2.2;
+        ctx.drawImage(image, -s * .5, -s * .5, s, s);
+      } else {
+        drawStar(ctx, 0, 0, r * 1.15, '#52ffa8', 1);
+      }
+    } else {
+      ctx.rotate(spin * .35);
+      const sx = .18 + .82 * Math.abs(Math.cos(spin * 2.6));
+      const image = rasters.get('vault-coin') ?? raster('vault-coin', .9);
+      if (image) {
+        const s = r * 2.25;
+        ctx.drawImage(image, -s * .5 * sx, -s * .5, s * sx, s);
+      } else {
+        ctx.scale(sx, 1);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#e3932c';
+        ctx.fill();
+        ctx.lineWidth = r * .22;
+        ctx.strokeStyle = '#ffe190';
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   addEventListener('load', () => idle(boot), { once: true });
-  return { chest, wing, flame, sigil, plaque, rays, glow, warmWing, releaseWing, warmChest };
+  return { chest, wing, flame, sigil, plaque, rays, glow, coin, warmWing, releaseWing, warmChest };
 })();

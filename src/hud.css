@@ -22,19 +22,18 @@ html,body{touch-action:manipulation;overflow:hidden}
 #paper thead{color:var(--sun)}#paper i{margin-right:.36em}#paper .item{line-height:1.35;gap:3px;min-width:0}#paper .item b{color:#9df4d7;overflow-wrap:anywhere}
 .slip .total{margin-top:.5em;padding-top:.5em;border-top:1px solid #fff3}
 #errorBox{text-align:center;width:min(430px,94vw)}#retry{min-height:42px;padding:0 1.2em}
-#tiers{position:absolute;bottom:0;left:45%;transform:translateX(-50%);gap:0;z-index:2;padding:.2em;background:linear-gradient(#241425,#15121cf7);border:1px solid #d7a867;box-shadow:0 0 0 2px #1c0e10,0 4px 12px #000a;border-radius:2em;font:bold clamp(14px,min(1.65vw,3dvh),28px) var(--display);color:#baa389}
+#tiers{position:absolute;bottom:0;left:45%;transform:translateX(-50%);gap:0;z-index:2;padding:.22em;background:linear-gradient(180deg,#261b2e,#14111cf7 60%,#0c0c15fa);border:1px solid #e6ba74;box-shadow:0 0 0 2px #190e10,inset 0 1px 0 #fff1b855,0 6px 16px #000b;border-radius:2em;font:bold clamp(14px,min(1.65vw,3dvh),28px) var(--display);color:#baa389}
 #tiers span{border-radius:1em;min-width:2.55em;text-align:center;padding:.15em .25em;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
-#tiers .cleared{color:#e6c58b;opacity:.78}
-#tiers .current{color:#092921;background:linear-gradient(#c8ffe2,#52c49e);box-shadow:0 0 11px #8bf2c17a}
-body.vault #tiers .current{color:#2b1104;background:linear-gradient(#fff3b8,#ffb947);box-shadow:0 0 14px #ff9a38b0}
+#tiers .cleared{color:#eccd92;opacity:.82}
+#tiers .current{color:#07241c;background:linear-gradient(180deg,#dcffee,#4bd6a4 56%,#2ca37d);box-shadow:inset 0 1px 0 #ffffffaa,0 0 14px #52f0b28a}
+body.vault #tiers .current{color:#2b1104;background:linear-gradient(180deg,#fff7c4,#ffc14d 56%,#e6861e);box-shadow:inset 0 1px 0 #ffffffaa,0 0 16px #ff9a38c4}
 @media (prefers-reduced-motion:no-preference){
  body:not(.quiet) #tiers .tier-up{animation:tier-pop .55s cubic-bezier(.2,.95,.32,1.15)}
 }
 #remaining.gift small,#remaining.gift b{color:#ffe08c;text-shadow:0 0 9px #ff9430}
-@keyframes tier-pop{0%{transform:scale(.85)}45%{transform:scale(1.16);filter:brightness(1.25)}100%{transform:none}}
+@keyframes tier-pop{0%{transform:scale(.84)}45%{transform:scale(1.18)}100%{transform:none}}
 .quiet .portrait[data-armor="2"] #wyrm-head{rotate:-3deg}.quiet .portrait[data-armor="1"] #wyrm-head{rotate:6deg;translate:0 4px}.quiet .portrait[data-armor="1"] #wyrm-wing{rotate:-6deg}
 .quiet .portrait[data-armor="0"] #wyrm-head{rotate:10deg;translate:-4px 14px}.quiet .portrait[data-armor="0"] #wyrm-wing{rotate:7deg}
-.portrait[data-armor="0"] .plate{filter:drop-shadow(0 7px 8px #000b) drop-shadow(0 0 16px #ff9c5296)}
 #sessionInfo{position:absolute;z-index:3;top:0;right:0;font:600 clamp(10px,1.9dvh,18px)/1.15 var(--ui);background:#15101cee;padding:.1em .5em;border-radius:6px}
 .dock,.value,.readout{min-width:0;min-height:0}
 .value{grid-template-columns:minmax(0,1fr);padding-right:.45cqi}
@@ -204,11 +203,11 @@ body.vault #tiers .current{color:#2b1104;background:linear-gradient(#fff3b8,#ffb
  #book.is-receipt .j-foot{padding:.2em .38em;gap:.12em}
  #book.is-receipt .j-board{width:10.2em}
 }
-.dock{--btn:clamp(36px,min(4.35vw,6.6dvh),74px);--brass:#dbab64;grid-column:1/-1;position:relative;isolation:isolate;container-type:inline-size;display:grid;grid-template-areas:'tools story gold cost prize free go';grid-template-columns:auto 1.82fr 1fr 1.27fr 1.01fr .53fr calc(var(--dock)*1.57);align-items:center;grid-template-rows:minmax(0,1fr);padding:clamp(6px,1.25dvh,12px) clamp(9px,1.2vw,22px);border:1px solid #f4c979;border-radius:14px;background:linear-gradient(180deg,#ffdf914a,transparent 10%,#07101aba 73%,#061316 88%,#e9a9551c),repeating-linear-gradient(125deg,#ebffc905 0 1px,transparent 1px 4px),linear-gradient(110deg,#172632,#12433e 26%,#0f222a 42%,#15222a 87%,#0d4739);box-shadow:0 0 0 2px #170d10,inset 0 0 0 2px #3b2416,inset 0 0 0 3px #d8985177,0 7px 16px #030402a1}
-.dock::before,.dock::after{content:'';position:absolute;left:15%;right:15%;height:2px;top:-1px;background:linear-gradient(90deg,transparent,#ffeeb2 26%,#a9631f,#ffedaf 72%,transparent);pointer-events:none}
-.dock::after{top:auto;bottom:-1px;opacity:.65}
+.dock{--btn:clamp(36px,min(4.35vw,6.6dvh),74px);--brass:#dbab64;grid-column:1/-1;position:relative;isolation:isolate;container-type:inline-size;display:grid;grid-template-areas:'tools story gold cost prize free go';grid-template-columns:auto 1.82fr 1fr 1.27fr 1.01fr .53fr calc(var(--dock)*1.57);align-items:center;grid-template-rows:minmax(0,1fr);padding:clamp(6px,1.25dvh,12px) clamp(9px,1.2vw,22px);border:1px solid #fae09b;border-radius:14px;background:linear-gradient(180deg,#ffea9e42,transparent 14%,#050d16c8 74%,#051115 90%,#f2b65c20),repeating-linear-gradient(125deg,#ebffc905 0 1px,transparent 1px 4px),linear-gradient(110deg,#142530,#114740 26%,#0d2029 44%,#13212c 86%,#0c4a3c);box-shadow:0 0 0 2px #140c0f,inset 0 0 0 2px #3b2416,inset 0 0 0 3px #e3a85b85,0 10px 24px #020506b8}
+.dock::before,.dock::after{content:'';position:absolute;left:15%;right:15%;height:2px;top:-1px;background:linear-gradient(90deg,transparent,#fff3c4 26%,#b87024,#fff1bc 72%,transparent);pointer-events:none}
+.dock::after{top:auto;bottom:-1px;opacity:.72}
 .tools{grid-area:tools;display:flex;gap:clamp(2px,.53cqi,10px);min-width:0}
-.tools button,.tools #rules{width:var(--btn);height:var(--btn);min-width:0;min-height:0;aspect-ratio:1;display:grid;place-items:center;padding:0;border-radius:50%;color:#ffe1a0;border:1px solid #e7bc74;background:radial-gradient(ellipse at 50% -12%,#59726d,#182c30 52%,#141420);box-shadow:inset 0 0 0 2px #221913,inset 0 0 0 3px #f7a53747,0 2px 4px #010506}
+.tools button,.tools #rules{width:var(--btn);height:var(--btn);min-width:0;min-height:0;aspect-ratio:1;display:grid;place-items:center;padding:0;border-radius:50%;color:#ffe6aa;border:1px solid #edc37a;background:radial-gradient(ellipse at 50% -10%,#5e7d76,#172d32 54%,#11131e);box-shadow:inset 0 0 0 2px #201712,inset 0 0 0 3px #f7b04855,0 3px 6px #010506}
 .tools button:active:enabled{box-shadow:inset 0 3px 7px #06100f}
 .tools button svg{width:56%;height:56%;stroke-width:1.8;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #speed[aria-pressed=true]{color:#9affd6;border-color:currentColor;box-shadow:inset 0 0 12px #16edaa63}
@@ -223,7 +222,7 @@ body.vault #tiers .current{color:#2b1104;background:linear-gradient(#fff3b8,#ffb
 .dock .value small{text-transform:uppercase;font-size:clamp(10px,min(1.14cqi,1.8dvh),19px);letter-spacing:.09em;line-height:1.2;white-space:nowrap;color:#e4c793;font-weight:700}
 .dock .value b{font-weight:740;font-size:clamp(15px,min(1.93cqi,3.24dvh),34px);line-height:1.32;font-variant-numeric:tabular-nums;text-shadow:0 2px #060906}
 .dock .steps{width:clamp(31px,3.6cqi,56px);margin-inline-end:.45cqi}.dock .steps svg{width:clamp(16px,1.8cqi,26px)}
-.dock #spin{grid-area:go;height:100%;min-height:0;padding:0 7%;display:flex;align-items:center;justify-content:center;gap:.26em;border-radius:999px;font:bold clamp(15px,min(2.12cqi,3.52dvh),42px)/1 var(--display);letter-spacing:.025em;background:linear-gradient(135deg,transparent 5%,#ffffdc80 19%,transparent 32%),linear-gradient(#fffdd1,#ffdb68 41%,#f6aa34 48%,#f59c14 54%,#ffd960 94%,#b3590c);box-shadow:inset 0 0 0 2px #ffffa89e,inset 0 -3px 4px #a24d18,0 0 0 1px #ffdfa1,0 0 0 4px #1a100f,0 2px 0 4px #83511c,0 0 16px #f3892259}
+.dock #spin{grid-area:go;height:100%;min-height:0;padding:0 7%;display:flex;align-items:center;justify-content:center;gap:.26em;border-radius:999px;font:bold clamp(15px,min(2.12cqi,3.52dvh),42px)/1 var(--display);letter-spacing:.025em;background:linear-gradient(135deg,transparent 5%,#ffffe08c 19%,transparent 34%),linear-gradient(#fffed8,#ffe06e 40%,#f7ad34 48%,#f29810 54%,#ffdd66 94%,#ad520a);box-shadow:inset 0 0 0 2px #ffffb8ad,inset 0 -3px 5px #9e4814,0 0 0 1px #ffe6a8,0 0 0 4px #180f0e,0 2px 0 4px #8f581e,0 0 20px #ff96286e}
 .spin-icon{flex:none;width:1.48em;height:1.48em;filter:drop-shadow(0 1px #fff3b099);pointer-events:none}
 .replay .dock{grid-template-areas:'tools story cost prize free go';grid-template-columns:auto 1.8fr 1fr 1fr .6fr calc(var(--dock)*1.76)}
 .replay .spin-icon{display:none}

@@ -18,7 +18,7 @@ TILES = {
 FILES = {
     **{f'jadefang-{name}.png': ('PNG', size, 'RGB') for name, (size, *_) in TILES.items()},
     'dungeon.webp': ('WEBP', (2560, 1440), 'RGB'),
-    'dragon.png': ('PNG', (731, 908), 'RGBA'),
+    'dragon.png': ('PNG', (762, 916), 'RGBA'),
     'wordmark.png': ('PNG', (1800, 310), 'RGBA'),
     'jade-scale.png': ('PNG', (256, 256), 'RGBA'),
 }

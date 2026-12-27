@@ -20,7 +20,39 @@
   if(replay)$('loading').textContent='Loading replay…';
   const pools=Object.fromEntries(Object.entries(config.rules.weights).map(([mode,weights])=>[mode,Object.entries(weights).map(([key,n])=>key.repeat(n)).join('')]));
   for(let c=0;c<5;c++){const col=document.createElement('div');col.className='reel';col.style.setProperty('--i',c);for(let row=0;row<4;row++){const cell=document.createElement('div');cell.className='cell';col.append(cell);}reels.push(col);$('grid').append(col);}
-  function renderCol(c,b){[...reels[c].children].forEach((cell,r)=>{const k=b[r][c];cell.dataset.relic=k;cell.innerHTML=glyph(k);Relics.apply(cell.firstElementChild,k);});}
+  const stripPool=[];
+  function renderCol(c,b){
+    [...reels[c].children].forEach((cell,r)=>{
+      const k=b[r][c];
+      cell.dataset.relic=k;
+      let el=cell.firstElementChild;
+      if(!el||!el.classList.contains('glyph')){
+        cell.innerHTML=glyph(k);
+        el=cell.firstElementChild;
+      }else{
+        el.className=`glyph ${k}${el.classList.contains('painted')?' painted':''}`;
+        el.setAttribute('aria-label',names[k]);
+      }
+      Relics.apply(el,k);
+    });
+  }
+  function getStrip(c,len){
+    let entry=stripPool[c];
+    if(!entry){
+      const shell=document.createElement('div'),film=document.createElement('div');
+      shell.className='strip-shell';shell.setAttribute('aria-hidden','true');
+      film.className='film';shell.append(film);
+      entry=stripPool[c]={shell,film};
+    }
+    const {film}=entry;
+    while(film.children.length<len){
+      const fc=document.createElement('div');fc.className='film-cell';
+      const gl=document.createElement('i');gl.className='glyph';gl.setAttribute('role','img');
+      fc.append(gl);film.append(fc);
+    }
+    while(film.children.length>len)film.lastElementChild.remove();
+    return entry;
+  }
   const tiers=config.rules.multipliers.map(n=>{
     const tag=document.createElement('span');tag.textContent=n+'×';$('tiers').append(tag);return tag;
   });
@@ -111,18 +143,24 @@
     LairAudio.play('launch');
     Stage.rolling(true);
     $('grid').classList.add('rolling');
+    const steps=reels.map(col=>col.children[1].offsetTop-col.children[0].offsetTop);
+    const prevCols=reels.map(col=>[...col.children].map(e=>e.dataset.relic));
     await Promise.all(reels.map(async(col,c)=>{
       if(!Stage.quiet()&&!document.hidden){
-        await wait(c*45/multiple);
+        await wait(c*42/multiple);
         if(!Stage.quiet()&&!document.hidden){
-          const step=col.children[1].offsetTop-col.children[0].offsetTop, old=[...col.children].map(e=>e.dataset.relic), mid=Array.from({length:9+c},draw);
+          const step=steps[c], old=prevCols[c], mid=Array.from({length:9+c},draw);
           const ids=[...board.map(row=>row[c]),...mid,...old], distance=(ids.length-board.length)*step;
-          const shell=document.createElement('div'),film=document.createElement('div');shell.className='strip-shell';shell.setAttribute('aria-hidden','true');film.className='film';shell.append(film);
-          film.innerHTML=ids.map(k=>`<div class="film-cell" style="height:${step}px">${glyph(k)}</div>`).join('');
-          ids.forEach((k,i)=>Relics.apply(film.children[i].firstElementChild,k,i>=board.length&&i<ids.length-old.length?'trail':'face'));
+          const {shell,film}=getStrip(c,ids.length);
+          for(let i=0;i<ids.length;i++){
+            const k=ids[i], fc=film.children[i], gl=fc.firstElementChild;
+            fc.style.height=`${step}px`;
+            gl.className=`glyph ${k}${gl.classList.contains('painted')?' painted':''}`;
+            Relics.apply(gl,k,i>=board.length&&i<ids.length-old.length?'trail':'face');
+          }
           col.classList.remove('lock');col.append(shell);
           const move=y=>`translate3d(0,${y}px,0)`;
-          const a=film.animate([{transform:move(-distance),offset:0},{transform:move(-distance-step*.08),offset:.09,easing:'cubic-bezier(.4,0,.76,.56)'},{transform:move(-step*2.9),offset:.66,easing:'cubic-bezier(.12,.6,.32,1)'},{transform:move(step*.071),offset:.89,easing:'cubic-bezier(.22,.9,.36,1)'},{transform:move(-step*.017),offset:.955},{transform:move(0)}],{duration:(610+c*105)/multiple,fill:'both'});
+          const a=film.animate([{transform:move(-distance),offset:0},{transform:move(-distance-step*.08),offset:.09,easing:'cubic-bezier(.4,0,.76,.56)'},{transform:move(-step*2.9),offset:.66,easing:'cubic-bezier(.12,.6,.32,1)'},{transform:move(step*.071),offset:.89,easing:'cubic-bezier(.22,.9,.36,1)'},{transform:move(-step*.017),offset:.955},{transform:move(0)}],{duration:(575+c*95)/multiple,fill:'both'});
           Stage.addFilm(a);
           await a.finished.catch(()=>{});shell.remove();
         }

@@ -1,4 +1,12 @@
 .plate > svg { display: block; width: 100%; height: 100%; }
+.plate > .wyrm-canvas { position: absolute; inset: -14% -18% -4% -18%; width: 136%; height: 118%; pointer-events: none; display: block; }
+.plate.puppet-ready > svg { visibility: hidden; }
+.quiet .plate > .wyrm-canvas { display: none; }
+.quiet .plate.puppet-ready > svg { visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .plate > .wyrm-canvas { display: none; }
+  .plate.puppet-ready > svg { visibility: visible; }
+}
 #crest{--lit:#bffff0;--hue:#14ba89;--shade:#083435;--aura:#00df9f64;position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 43%,var(--aura),#060614ab 62%,#04030cdd);pointer-events:auto}
 #crest[data-tier=big]{--lit:#caffdf;--hue:#1bd189;--shade:#093b32;--aura:#22eb9c78}
 #crest[data-tier=royal]{--lit:#ffdbf8;--hue:#bd4ac9;--shade:#3d1855;--aura:#c466fa78}
@@ -38,36 +46,42 @@
   text-align: center;
   opacity: 0;
   transform: translate(-50%, -50%);
-  text-shadow: 0 2px 4px #071b15, 0 0 18px #071b15;
+  text-shadow: 0 3px 6px #04120e, 0 0 22px #04120e, 0 0 8px #ffb94455;
 }
 #seal::before {
   content: '';
   z-index: -1;
   position: absolute;
-  inset: -20px -30px;
-  background: radial-gradient(ellipse, #102d23f5 12%, #102d23da 40%, transparent 73%);
+  inset: -24px -38px;
+  background: radial-gradient(ellipse, #091d17f7 18%, #0b241ce6 46%, transparent 74%);
 }
 #seal small, #seal b {
   display: block;
-  color: #fff0a6;
+  color: #ffe89e;
   font: 700 10px/1.5 Arial, sans-serif;
-  letter-spacing: .2em;
+  letter-spacing: .22em;
 }
 #seal strong {
   display: block;
-  color: #fff1ac;
+  color: #fff4b8;
   font: italic bold clamp(32px, 5.2vw, 66px)/1 Georgia, serif;
-  letter-spacing: -.05em;
+  letter-spacing: -.045em;
 }
 .cab #grid .cell.blade-flight .glyph { opacity: 0; }
 
-#wyrm-neck { transform-origin: 285px 525px; }
-#wyrm-head { transform-origin: 187px 305px; }
-#wyrm-wing { transform-origin: 166px 360px; }
-#wyrm-jaw { transform-origin: 250px 286px; }
-#wyrm-brow { transform-origin: 250px 198px; }
-#wyrm-eye { transform-origin: 250px 216px; }
-#wyrm-pupil { transform-origin: 254.5px 214.5px; }
+#wyrm-neck { transform-origin: 245px 510px; will-change: transform; }
+#wyrm-head { transform-origin: 214px 258px; will-change: transform; }
+#wyrm-wing { transform-origin: 168px 378px; will-change: transform; }
+#wyrm-sail { transform-origin: 150px 260px; }
+#wyrm-horns { transform-origin: 224px 190px; }
+#wyrm-fins { transform-origin: 184px 252px; }
+#wyrm-spines { transform-origin: 158px 340px; }
+#wyrm-claw { transform-origin: 168px 456px; }
+#wyrm-jaw { transform-origin: 244px 294px; }
+#wyrm-brow { transform-origin: 256px 198px; }
+#wyrm-eye, #wyrm-pupil { transform-origin: 255px 211px; }
+#wyrm-idle-smoke { transform-origin: 383px 248px; }
+#wyrm-idle-flame { transform-origin: 382px 249px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .reel.lock .glyph { animation: lock .21s cubic-bezier(.2,.9,.32,1.22); }
@@ -96,32 +110,32 @@
 @keyframes prize-sword {
   0%, 100% { transform: none; }
   26% { transform: translate(-4%, 4%) scale(1.06) rotate(-11deg); }
-  54% { transform: translate(5%, -5%) scale(1.22) rotate(7deg); filter: drop-shadow(0 0 10px #8ff5ff); }
+  54% { transform: translate(5%, -5%) scale(1.22) rotate(7deg); }
   80% { transform: scale(1.05) rotate(-2deg); }
 }
 @keyframes prize-crown {
   0%, 100% { transform: none; }
-  40% { transform: translateY(-7%) scale(1.2); filter: drop-shadow(0 0 12px #ffd96a); }
+  40% { transform: translateY(-7%) scale(1.2); }
   72% { transform: translateY(-2%) scale(1.07); }
 }
 @keyframes prize-emerald {
   0%, 100% { transform: none; }
-  38% { transform: scale(1.21); filter: brightness(1.25) drop-shadow(0 0 12px #44f5a1); }
+  38% { transform: scale(1.22); }
   70% { transform: scale(1.06); }
 }
 @keyframes prize-torch {
   0%, 100% { transform: none; }
-  30% { transform: translateY(-5%) scale(1.16) rotate(-6deg); filter: drop-shadow(0 0 11px #ff8a34); }
+  30% { transform: translateY(-5%) scale(1.16) rotate(-6deg); }
   62% { transform: translateY(-2%) scale(1.12) rotate(5deg); }
 }
 @keyframes prize-key {
   0%, 100% { transform: none; }
-  30% { transform: scale(1.16) rotate(-16deg); filter: drop-shadow(0 0 10px #f6ca6e); }
+  30% { transform: scale(1.16) rotate(-16deg); }
   62% { transform: scale(1.12) rotate(11deg); }
 }
 @keyframes prize-orb {
   0%, 100% { transform: none; }
-  45% { transform: translateY(-6%) scale(1.19); filter: drop-shadow(0 0 13px #d287ff); }
+  45% { transform: translateY(-6%) scale(1.2); }
   78% { transform: translateY(-2%) scale(1.06); }
 }
 @keyframes arrival {
@@ -146,7 +160,7 @@
   body:not(.quiet) #spin[data-state="free"] { animation: free-dial .84s ease-out both; }
 }
 @keyframes turn-dial { to { transform: rotate(540deg); } }
-@keyframes free-dial { 40% { transform: scale(1.08); filter: drop-shadow(0 0 12px #f5c481); } }
+@keyframes free-dial { 40% { transform: scale(1.08); } }
 .portrait.charge #throat-furnace stop:nth-child(1){stop-color:#fff7b5}
 .portrait.charge #throat-furnace stop:nth-child(2){stop-color:#ffb426}
 .portrait.charge #throat-furnace stop:nth-child(3){stop-color:#f4651a}
@@ -185,10 +199,10 @@
 @keyframes wick{from{transform:skewX(2deg) scaleY(.97)}to{transform:skewX(-3deg) scaleY(1.04)}}
 @keyframes float-wisp{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
 @keyframes whirlpool{to{transform:rotate(360deg)}}
-@keyframes ignite-stone{38%{transform:scale(1.18);filter:brightness(1.5) drop-shadow(0 0 5px #ff9253)}}
-@keyframes collision{10%{opacity:.14}31%{filter:brightness(1.8);transform:scale(1.14)}70%{opacity:.52}}
-@keyframes gold-sweep{18%{transform:rotate(-3deg)}55%{filter:brightness(1.46);transform:rotate(2deg)}}
+@keyframes ignite-stone{38%{transform:scale(1.2);opacity:1}}
+@keyframes collision{10%{opacity:.22}31%{opacity:1;transform:scale(1.16)}70%{opacity:.6}}
+@keyframes gold-sweep{18%{transform:rotate(-3deg) scale(1.04)}55%{transform:rotate(2deg) scale(1.08)}}
 @keyframes key-turn{26%{transform:rotate(41deg) scaleX(.25) rotate(-41deg)}52%{transform:rotate(41deg) scaleX(-.87) rotate(-41deg)}74%{transform:rotate(41deg) scaleX(.36) rotate(-41deg)}}
 @keyframes steel{22%{transform:translateX(calc(9% * var(--dir,1))) rotate(calc(24deg * var(--dir,1)))}46%{transform:rotate(calc(-6deg * var(--dir,1)))}66%{transform:rotate(calc(3deg * var(--dir,1)))}}
-@keyframes facet{46%{filter:drop-shadow(0 0 6px #8affe5) brightness(1.8);transform:scale(1.07)}}
+@keyframes facet{46%{opacity:1;transform:scale(1.09)}}
 @keyframes torch-leap{25%{transform:scale(1.09,1.28) skewX(-7deg)}68%{transform:scale(.96,1.07) skewX(9deg)}}
