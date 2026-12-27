@@ -49,7 +49,7 @@ const Forge = (() => {
   function raster(key, scale, paint) {
     const part = art[key];
     if (!part?.ready) return null;
-    const px = Math.min(1500, Math.max(8, Math.ceil(part.w * scale * Math.min(devicePixelRatio || 1, 1.5) / 8) * 8));
+    const px = Math.min(6144, Math.max(8, Math.ceil(part.w * scale * density() / 8) * 8));
     const cached = rasters.get(key);
     if (cached?.width === px) return cached;
     const canvas = document.createElement('canvas');
@@ -81,10 +81,19 @@ const Forge = (() => {
     };
     idle(next);
   }
-  function warmWing() { warm([['wing', span(innerWidth, innerHeight), heatWing]]); }
+  let wingTicket = 0;
+  function warmWing() {
+    const ticket = ++wingTicket;
+    idle(() => { if (ticket === wingTicket) raster('wing', span(innerWidth, innerHeight), heatWing); });
+  }
+  function releaseWing() {
+    wingTicket++;
+    const wing = rasters.get('wing');
+    if (wing) wing.width = wing.height = 1;
+    rasters.delete('wing');
+  }
   function warmChest(width) {
     const u = width / 440;
-    rasters.delete('wing');
     warm([...['cavity', 'inner', 'heap', 'body', 'lid', 'chin', 'jaw'].map(k => [`vault-${k}`, u * (k === 'chin' || k === 'jaw' ? 1.05 : 1)]), ['vault-coin', u], ['E', u * .36], ['C', u * .5]]);
   }
 
@@ -288,5 +297,5 @@ const Forge = (() => {
   }
 
   addEventListener('load', () => idle(boot), { once: true });
-  return { chest, wing, flame, sigil, plaque, rays, glow, warmWing, warmChest };
+  return { chest, wing, flame, sigil, plaque, rays, glow, warmWing, releaseWing, warmChest };
 })();

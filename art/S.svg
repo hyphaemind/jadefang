@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="S-steel" x1="0" y1="0" x2="1" y2=".56"><stop stop-color="#f1feff"/><stop offset=".31" stop-color="#6addf5"/><stop offset=".46" stop-color="#bbf8fa"/><stop offset=".49" stop-color="#497cae"/><stop offset=".7" stop-color="#243e72"/><stop offset="1" stop-color="#79d4fb"/></linearGradient>
+<linearGradient id="S-cold" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffffff"/><stop offset=".3" stop-color="#85dbe9"/><stop offset=".62" stop-color="#8a9fe5"/><stop offset="1" stop-color="#274778"/></linearGradient>
+<linearGradient id="S-deep" x1="1" y1="0" x2=".26" y2="1"><stop stop-color="#9bc3fc"/><stop offset=".34" stop-color="#506da5"/><stop offset=".69" stop-color="#4685aa"/><stop offset="1" stop-color="#2c376e"/></linearGradient>
+<linearGradient id="S-rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#78351c"/><stop offset=".19" stop-color="#ffd767"/><stop offset=".34" stop-color="#fff1b0"/><stop offset=".53" stop-color="#ac571d"/><stop offset=".73" stop-color="#f5a937"/><stop offset=".9" stop-color="#fff0a3"/><stop offset="1" stop-color="#774124"/></linearGradient>
+<linearGradient id="S-guard" x1="0" y1="0" x2=".55" y2="1"><stop stop-color="#ffefa2"/><stop offset=".26" stop-color="#ffc653"/><stop offset=".49" stop-color="#9f4b19"/><stop offset=".75" stop-color="#fac359"/><stop offset="1" stop-color="#63351e"/></linearGradient>
+<linearGradient id="S-leather" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#470d21"/><stop offset=".37" stop-color="#d43e31"/><stop offset=".55" stop-color="#a32030"/><stop offset="1" stop-color="#420d22"/></linearGradient>
+<clipPath id="S-grip"><path d="M116 205h24l-2 71h-20Z"/></clipPath>
+<g id="S-blade">
+<path d="M113 202h30l-3 69 8 7-4 11-16 5-16-5-4-11 8-7Z" fill="#251622" stroke="#170f21" stroke-width="4"/>
+<path d="M116 205h24l-2 71h-20Z" fill="url(#S-leather)"/>
+<g clip-path="url(#S-grip)" fill="none"><path d="m106 217 40 20m-39-1 38 19m-37-1 36 19m1-58-39 21m38-3-38 21m38-3-37 19m37-3-22 13" stroke="#5a1225" stroke-width="4.2"/><path d="m109 217 38 18m-38 1 37 17m-38 1 37 18m-5-56-34 18m37 1-36 17m34 1-33 16" stroke="#f68159" stroke-width="1.25"/></g>
+<path d="m110 275 7-5q11 4 22 0l7 5-2 7-6 3-10 1-10-1-6-3Z" fill="url(#S-rim)" stroke="#653926" stroke-width="2"/><path d="M112 282q16 8 32 0l-2 7q-15 6-29-1Z" fill="url(#S-guard)"/><path d="M114 277q13 5 28 0" fill="none" stroke="#fff0ad" stroke-width="1.8"/>
+<path d="M128-39q-15 22-23 53v151l5 22q4 9 3 18h30q-2-10 3-18l5-22V14q-8-31-23-53Z" fill="url(#S-steel)" stroke="#1a2a44" stroke-width="5" stroke-linejoin="round"/>
+<path d="M128-38q-17 28-21 53v151l7 19 2 15 5-17-4-24V24Z" fill="url(#S-cold)"/>
+<path d="M128-36 133 28l-4 149 6 23h7l1-15 6-18V14Z" fill="url(#S-deep)"/>
+<path d="M129-36 148 19v144l-7 23v12l8-11 4-22V15Z" fill="#91d6f7" opacity=".8"/>
+<path d="M128-34q-13 25-20 51v140m20-183v195l-5 21m23-165 2 44v79" fill="none" stroke="#dcfbff" stroke-width="1.65" stroke-linecap="round"/>
+<path d="m128-34-9 35-10 16 1-9Zm-18 55 7-9-3 97-3 18Zm8 26 10-22v53l-6-9Zm10 54v47l-8 8 1-42Zm3-58 8-19-1 27-7 20Zm-1 78 9-19-2 40-7 18Z" fill="#d7faff" opacity=".46"/>
+<path d="m147 63 3-18v71l-3 13Z" fill="#88e5ff" opacity=".79"/>
+<path d="m111 39 16-14v22l-16 26Zm7 44 10-28v38l-10 13Zm-8 49 7-9v32l-7 10Zm23-82 13-19v15l-13 16Zm-1 68 14-14v15l-14 9Zm-1 36 15-8v14l-15 16Z" fill="#d3f4ff" opacity=".25"/>
+<path d="m121 64 3-15-1 32-2 5Zm20 59 2-5v26l-2 4Zm-28 40 9 16-1 7Z" fill="#7fe6ff" opacity=".9"/>
+<path d="M83 191q12 12 29 11l8-13 8 6 8-6 8 13q17 1 29-11l5 15q-9 15-23 19l-9-7-18-2-18 2-9 7q-14-4-23-19Z" fill="url(#S-rim)" stroke="#542826" stroke-width="3.3" stroke-linejoin="round"/>
+<path d="M83 195q9 17 29 13l8-14 8 6 8-6 8 14q20 4 29-13l1 9q-8 12-20 16l-8-7-18-2-18 2-8 7q-12-4-20-16Z" fill="url(#S-guard)"/>
+<path d="M82 193q13 15 30 11l8-13 8 6 8-6 8 13q17 4 30-11m-70 28 7-7 12-1m11 0 12 1 7 7" fill="none" stroke="#fff0a3" stroke-width="1.65" stroke-linecap="round"/>
+<path d="m128 200 7 5-7 7-7-7Z" fill="#66303a"/><path d="m128 201 5 4-5 3-5-3Z" fill="#ffdf88"/>
+</g>
+<path id="S-star" d="M0-12 2-3 10 0 2 2 0 11-2 2-9 0-2-3Z"/>
+</defs>
+<g class="secondary"><g transform="translate(5.12 5.12) scale(.96)"><use href="#S-blade" transform="rotate(42 128 128)"/><path d="m58 181 37-38 8 7-35 37-10 9Z" fill="#172d50" opacity=".37"/></g></g>
+<g class="primary"><g transform="translate(5.12 5.12) scale(.96)"><use href="#S-blade" transform="rotate(-42 128 128)"/></g></g>
+<g class="tertiary"><use href="#S-star" transform="translate(60 100) rotate(-12)" fill="#fff4dc"/><use href="#S-star" transform="translate(180 56) scale(.7)" fill="#ffe5ff"/><use href="#S-star" transform="translate(212 70) scale(.43)" fill="#effdff"/><path d="m38 48 3 5-2 4-2-4Zm113 108 3 5-2 4-2-4Z" fill="#fff9e7"/></g>
+</svg>

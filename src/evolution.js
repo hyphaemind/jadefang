@@ -111,14 +111,14 @@ const Evolution = (() => {
 
     addGrad('evo-gold-rim', '0%', '0%', '100%', '100%', [
       ['0%', '#fff3bd'],
-      ['28%', '#e9b75b'],
-      ['62%', '#96611c'],
-      ['88%', '#f4cc77'],
+      ['28%', '#dda151'],
+      ['62%', '#704021'],
+      ['88%', '#ffd287'],
       ['100%', '#b57b28']
     ]);
     addGrad('evo-jade-hi', '0%', '0%', '100%', '100%', [
-      ['0%', '#6bf2ab'],
-      ['55%', '#269462'],
+      ['0%', '#8aefbc'],
+      ['55%', '#247f69'],
       ['100%', '#0f4a33']
     ]);
     addGrad('evo-jade-bright', '0%', '0%', '100%', '100%', [
@@ -128,16 +128,21 @@ const Evolution = (() => {
     ]);
     addGrad('evo-jade-mid', '0%', '0%', '100%', '100%', [
       ['0%', '#288f62'],
-      ['100%', '#0b3826']
+      ['100%', '#0f2a2b']
     ]);
     addGrad('evo-jade-deep', '0%', '0%', '100%', '100%', [
       ['0%', '#176645'],
-      ['100%', '#072419']
+      ['100%', '#101b22']
     ]);
     addGrad('evo-jade-shadow', '0%', '0%', '100%', '100%', [
       ['0%', '#1c7550'],
       ['100%', '#061f15']
     ]);
+    const heat = svgEl('radialGradient', { id: 'evo-rupture', cx: '49%', cy: '46%', r: '57%' });
+    for (const [offset, color] of [['0%', '#e27a37'], ['30%', '#7d3928'], ['67%', '#352225'], ['100%', '#19202b']]) {
+      heat.append(svgEl('stop', { offset, 'stop-color': color }));
+    }
+    defs.append(heat);
     addGrad('evo-crest-blaze', '0%', '100%', '100%', '0%', [
       ['0%', '#ff5514'],
       ['48%', '#ffae34'],
@@ -147,35 +152,25 @@ const Evolution = (() => {
 
   function buildFissures() {
     const group = svgEl('g', { class: 'evo-fissures' });
+    const chipFacets = [
+      'M257 244l10-7 9-3-4 5-8 2Zm33 5 4-3-3 12-5 4 3-8Zm-22 17 10-2-7 5Z',
+      'M216 261l14-9 10-7-1 6-14 8Zm42 3 5-7-2 15-6 10 1-10Zm-24 22 7 1-6 4Z',
+      'M173 288l16-12 10-7-3 8-17 7Zm47 10 5-10-3 18-8 9 4-11Zm-26 22 7-3-6 8-4-6Z'
+    ];
     FISSURE_PATHS.forEach((paths, idx) => {
+      const spec = PLATE_SPECS[idx];
       const cluster = svgEl('g', { class: `evo-fissure evo-fissure-${idx + 1}` });
-      for (const d of paths) {
-        cluster.append(svgEl('path', {
-          d,
-          fill: 'none',
-          stroke: '#ff5214',
-          'stroke-opacity': '.38',
-          'stroke-width': '6.5',
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round'
-        }));
-        cluster.append(svgEl('path', {
-          d,
-          fill: 'none',
-          stroke: '#ff9f2b',
-          'stroke-opacity': '.9',
-          'stroke-width': '2.8',
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round'
-        }));
-        cluster.append(svgEl('path', {
-          d,
-          fill: 'none',
-          stroke: '#fff6be',
-          'stroke-width': '1.2',
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round'
-        }));
+      cluster.append(svgEl('path', {
+        d: spec.rim, fill: 'url(#evo-rupture)', stroke: '#391e1d', 'stroke-width': '2.4', opacity: '.90'
+      }));
+      cluster.append(svgEl('path', {
+        d: chipFacets[idx], fill: '#5f372b', stroke: '#e18647', 'stroke-width': '.65', 'stroke-opacity': '.73'
+      }));
+      const d = paths.join(' ');
+      for (const [stroke, width, opacity] of [
+        ['#9b2717', 8.8, .65], ['#ef531a', 5.4, .83], ['#ffc14e', 2.5, .98], ['#fff7ce', .92, .98]
+      ]) {
+        cluster.append(svgEl('path', { d, fill: 'none', stroke, 'stroke-width': width, opacity }));
       }
       group.append(cluster);
     });
@@ -356,7 +351,7 @@ const Evolution = (() => {
       head.append(crest, armor);
     }
 
-    if (wing) wing.append(buildWingAura());
+    if (wing) (wing.querySelector('#wyrm-sail') || wing).append(buildWingAura());
     armorReady = true;
     return true;
   }
@@ -444,7 +439,7 @@ const Evolution = (() => {
     const next = Math.max(0, Math.min(3, Math.round(Number.isFinite(raw) ? raw : 3)));
     const prev = currentArmor;
     currentArmor = next;
-    if (animate && next === 1 && !isQuiet()) Forge.warmWing();
+    if (animate && next === 0 && !isQuiet()) Forge.warmWing();
 
     if (!ensureArmorNodes()) return;
 
@@ -535,62 +530,152 @@ const Evolution = (() => {
   function sizeCanvas(canvas) {
     const w = Math.max(1, innerWidth);
     const h = Math.max(1, innerHeight);
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    const cw = Math.round(w * dpr);
-    const ch = Math.round(h * dpr);
-    if (canvas.width !== cw) canvas.width = cw;
-    if (canvas.height !== ch) canvas.height = ch;
     const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+    surface(ctx, w, h);
     return { ctx, w, h };
   }
 
   function drawBreachShock(ctx, w, h, p, origin) {
-    const burst = smoothstep(0, .38, p) * (1 - smoothstep(.32, .62, p));
+    const reveal = smoothstep(0, .095, p);
+    const burst = reveal * (1 - smoothstep(.22, .59, p));
     if (burst <= 0) return;
-    const diag = Math.hypot(w, h);
-    const radius = diag * (.12 + smoothstep(0, .5, p) * .95);
+    const plate = platePoint(2);
+    const m = document.getElementById('wyrm-head')?.getScreenCTM();
+    const ox = m ? m.a * plate.cx + m.c * plate.cy + m.e : origin.x;
+    const oy = m ? m.b * plate.cx + m.d * plate.cy + m.f : origin.y;
+    const scale = Math.max(79, Math.min(240, Math.min(w, h) * .32));
+    const out = smoothstep(0, .43, p);
+    const r = scale * (.31 + out * 1.06);
+    const split = smoothstep(0, .28, p);
+    const rot = -.52 + out * .13;
+    const tau = Math.PI * 2;
     ctx.save();
-    const glow = ctx.createRadialGradient(origin.x, origin.y, 4, origin.x, origin.y, radius * .85);
-    glow.addColorStop(0, `rgba(255, 232, 148, ${(burst * .72).toFixed(3)})`);
-    glow.addColorStop(.32, `rgba(255, 118, 28, ${(burst * .45).toFixed(3)})`);
-    glow.addColorStop(.7, `rgba(110, 22, 12, ${(burst * .2).toFixed(3)})`);
-    glow.addColorStop(1, 'rgba(18, 6, 8, 0)');
+    ctx.translate(ox, oy);
+    const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, scale * 1.39);
+    glow.addColorStop(0, '#ffbb62ca');
+    glow.addColorStop(.22, '#f68f465f');
+    glow.addColorStop(.61, '#4ac6a229');
+    glow.addColorStop(1, '#100c2100');
+    ctx.globalAlpha = burst * .88;
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(-scale * 1.39, -scale * 1.39, scale * 2.78, scale * 2.78);
+    ctx.rotate(rot);
+    ctx.scale(1, .77);
 
-    ctx.strokeStyle = `rgba(255, 198, 96, ${(burst * .75).toFixed(3)})`;
-    ctx.lineWidth = Math.max(2, diag * .005) * (1 - p * .6);
-    ctx.beginPath();
-    ctx.arc(origin.x, origin.y, radius * .62, 0, Math.PI * 2);
-    ctx.stroke();
-
-    const crackReach = smoothstep(.02, .36, p) * diag * .78;
-    for (let i = 0; i < 8; i++) {
-      const a = -1.1 + i * .78;
-      ctx.save();
-      ctx.globalAlpha = burst * .85;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(origin.x, origin.y);
-      let px = origin.x;
-      let py = origin.y;
-      for (let s = 1; s <= 5; s++) {
-        const u = s / 5;
-        const jag = Math.sin(i * 4.7 + s * 2.9) * 26 * u;
-        px = origin.x + Math.cos(a) * crackReach * u - Math.sin(a) * jag;
-        py = origin.y + Math.sin(a) * crackReach * u + Math.cos(a) * jag;
-        ctx.lineTo(px, py);
+    for (let i = 0; i < 13; i++) {
+      const a = i * tau / 13 + out * .1;
+      const gap = .035 + split * (.015 + (i * 3 % 5) * .013);
+      const hi = a + tau / 13 - gap;
+      const lo = a + gap;
+      const mid = (hi + lo) / 2;
+      const edge = 1 + Math.sin(i * 3.12) * .064;
+      const rim = r * edge, base = rim * (.83 + .025 * Math.sin(i * 2.1));
+      const panel = i !== 4 && i !== 10;
+      if (panel) {
+        ctx.globalAlpha = burst * .9;
+        ctx.fillStyle = i % 3 ? '#17252a' : '#2e2629';
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(lo) * rim, Math.sin(lo) * rim);
+        ctx.lineTo(Math.cos(mid) * (rim + scale * .036), Math.sin(mid) * (rim + scale * .036));
+        ctx.lineTo(Math.cos(hi) * (rim - scale * .028), Math.sin(hi) * (rim - scale * .028));
+        ctx.lineTo(Math.cos(hi - .038) * base, Math.sin(hi - .038) * base);
+        ctx.lineTo(Math.cos(mid) * (base - scale * .021), Math.sin(mid) * (base - scale * .021));
+        ctx.lineTo(Math.cos(lo + .025) * (base + scale * .031), Math.sin(lo + .025) * (base + scale * .031));
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, scale * .009);
+        ctx.strokeStyle = i % 3 ? '#a78b55' : '#6e987f';
+        ctx.stroke();
+        ctx.globalAlpha = burst * .88;
+        ctx.strokeStyle = i % 4 === 2 ? '#9ceccb' : '#ffe3a0';
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(lo + .019) * rim, Math.sin(lo + .019) * rim);
+        ctx.lineTo(Math.cos(mid) * (rim + scale * .035), Math.sin(mid) * (rim + scale * .035));
+        ctx.stroke();
+        ctx.save();
+        ctx.rotate(mid);
+        const glyph = Math.max(4.5, scale * .036);
+        ctx.translate((base + rim) * .5, 0);
+        ctx.scale(glyph, glyph);
+        ctx.strokeStyle = i % 3 ? '#efd488' : '#96e9ba';
+        ctx.lineWidth = .14;
+        ctx.beginPath();
+        ctx.moveTo(-.8, -.64);
+        ctx.lineTo(.7, 0);
+        ctx.lineTo(-.8, .64);
+        ctx.moveTo(-.43, -.42);
+        ctx.lineTo(-.43, .46);
+        if (i % 2) {
+          ctx.moveTo(.14, -.49);
+          ctx.lineTo(.66, -.75);
+        } else {
+          ctx.moveTo(.14, .49);
+          ctx.lineTo(.66, .75);
+        }
+        ctx.stroke();
+        ctx.restore();
       }
-      ctx.strokeStyle = 'rgba(255, 88, 20, 0.55)';
-      ctx.lineWidth = 6.5;
+      if (i % 3 === 0) {
+        ctx.lineWidth = Math.max(1, scale * .008);
+        ctx.globalAlpha = burst * .53;
+        ctx.strokeStyle = i % 2 ? '#efae6d' : '#8ee5b9';
+        ctx.beginPath();
+        ctx.arc(0, 0, rim * (1.12 + split * .07), lo - .13, hi + .12);
+        ctx.stroke();
+      }
+    }
+
+    const crack = (stretch, width, offset, angle, seed) => {
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.translate(0, offset);
+      const path = (sign, short) => {
+        for (let j = 0; j <= 5; j++) {
+          const i = sign > 0 ? j : 5 - j;
+          const z = i / 5;
+          const x = (short ? .29 + z * .68 : z) * stretch;
+          const jag = Math.sin(seed * 5.9 + i * 3.13) * stretch * .075 * (i ? .97 - z * .62 : 0);
+          const y = jag + sign * width * (1 - z) * (i % 2 ? .49 : .28);
+          if (j || sign < 0) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+        }
+      };
+      ctx.globalAlpha = Math.min(1, burst * 1.2);
+      ctx.beginPath();
+      path(1, false);
+      path(-1, false);
+      ctx.closePath();
+      ctx.fillStyle = '#110e19';
+      ctx.fill();
+      ctx.beginPath();
+      path(1, false);
+      ctx.strokeStyle = '#e3753d';
+      ctx.lineWidth = Math.max(1.2, width * .2);
       ctx.stroke();
-      ctx.strokeStyle = '#ffe99e';
-      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      path(1, true);
+      ctx.strokeStyle = seed % 4 ? '#ffd886' : '#a2f3c8';
+      ctx.lineWidth = Math.max(.85, width * .065);
+      ctx.stroke();
+      const fork = stretch * .52;
+      ctx.beginPath();
+      ctx.moveTo(fork * .58, 0);
+      ctx.lineTo(fork, -width * .6);
+      ctx.lineTo(fork * 1.37, -width * 1.6);
+      ctx.lineTo(fork * 1.26, -width * 1.12);
+      ctx.lineTo(fork * .99, -width * .26);
+      ctx.closePath();
+      ctx.fillStyle = '#1b141e';
+      ctx.fill();
+      ctx.strokeStyle = '#d08d58';
+      ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
+    };
+    for (let i = 0; i < 8; i++) {
+      const a = -.86 + i * tau / 8 + Math.sin(i * 7.957) * .3;
+      const reach = scale * (.55 + split * (1.06 + (i * 5 % 7) * .106));
+      crack(reach, scale * (.043 + (i % 3) * .014) * reveal, Math.sin(i * 2.7) * 8, a, i);
     }
     ctx.restore();
   }
@@ -598,6 +683,7 @@ const Evolution = (() => {
   function sweep(p) {
     const progress = clamp(Number(p) || 0);
     if (progress >= 1) {
+      Forge.releaseWing();
       if (sweepLayer) {
         sweepLayer.remove();
         sweepLayer = null;

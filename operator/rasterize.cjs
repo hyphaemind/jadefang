@@ -11,6 +11,9 @@ const { chromium } = createRequire(path.resolve(toolDirectory, 'package.json'))(
 const assets = [
   ['jadefang', 780, 916],
   ['wordmark', 1800, 310],
+  ['citadel', 2560, 1440],
+  ['spire', 1080, 1920],
+  ['S', 256, 256],
 ];
 
 async function rasterize() {

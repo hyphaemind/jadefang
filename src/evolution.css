@@ -140,12 +140,15 @@ body.vault .portrait:not(.charge) #wyrm-throat-fire {
     radial-gradient(120% 90% at 50% 15%, #2a0c0ad9, #0c0406f5 76%);
 }
 
+:root { --caldera: url('@@CALDERA@@'); }
+@media (orientation: portrait) { :root { --caldera: url('@@CRUCIBLE@@'); } }
 #evo-vault-bg::before {
   content: '';
   position: absolute;
   inset: 0;
   background:
-    url('@@CALDERA@@') center/100% 100% no-repeat,
+    radial-gradient(ellipse at 23% 75%, #ff40003b, transparent 55%),
+    var(--caldera) center/cover no-repeat,
     radial-gradient(90% 24% at 50% 100%, #ffb34766, transparent 70%);
 }
 

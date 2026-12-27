@@ -17,8 +17,8 @@ TILES = {
 }
 FILES = {
     **{f'jadefang-{name}.png': ('PNG', size, 'RGB') for name, (size, *_) in TILES.items()},
-    'dungeon.webp': ('WEBP', (1376, 768), 'RGB'),
-    'dragon.png': ('PNG', (729, 908), 'RGBA'),
+    'dungeon.webp': ('WEBP', (2560, 1440), 'RGB'),
+    'dragon.png': ('PNG', (731, 908), 'RGBA'),
     'wordmark.png': ('PNG', (1800, 310), 'RGBA'),
     'jade-scale.png': ('PNG', (256, 256), 'RGBA'),
 }
@@ -132,7 +132,7 @@ def compose(name, hall, dragon, logo):
 
 
 def build(rasters):
-    with Image.open(ART / 'hall.webp') as source:
+    with Image.open(rasters / 'citadel.png') as source:
         hall = grade(source.convert('RGB'))
     hall.save(OUT / 'dungeon.webp', quality=94, method=6)
     with Image.open(rasters / 'jadefang.png') as source:
@@ -142,10 +142,12 @@ def build(rasters):
         logo = source.crop(source.getchannel('A').getbbox())
         source.save(OUT / 'wordmark.png', optimize=True)
     copyfile(ART / 'wordmark.svg', OUT / 'wordmark.svg')
-    with Image.open(ART / 'S.webp') as source:
+    with Image.open(rasters / 'S.png') as source:
         source.convert('RGBA').save(OUT / 'jade-scale.png', optimize=True)
+    with Image.open(rasters / 'spire.png') as source:
+        spire = grade(source.convert('RGB'))
     for name in TILES:
-        compose(name, hall, dragon, logo).save(OUT / f'jadefang-{name}.png', optimize=True)
+        compose(name, spire if name == 'portrait' else hall, dragon, logo).save(OUT / f'jadefang-{name}.png', optimize=True)
 
 
 def verify():

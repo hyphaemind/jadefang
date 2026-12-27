@@ -6,6 +6,9 @@ const Stage = (() => {
   const tongue = $('#wyrm-tongue'), brow = $('#wyrm-brow');
   const eye = $('#wyrm-eye'), gazeEl = $('#wyrm-gaze'), pupilEl = $('#wyrm-pupil'), glintEl = $('#wyrm-glint');
   const throatFire = $('#wyrm-throat-fire');
+  const horns = $('#wyrm-horns'), fins = $('#wyrm-fins'), sail = $('#wyrm-sail');
+  const smoke = $('#wyrm-idle-smoke'), flame = $('#wyrm-idle-flame'), spinButton = $('#spin');
+  const mainEl = $('main');
   const muzzle = $('#muzzle'), muzzleBase = $('#muzzle-base');
   const pref = matchMedia('(prefers-reduced-motion: reduce)');
   let active = null, quick = false, canSkip = true;
@@ -17,7 +20,6 @@ const Stage = (() => {
   const quiet = () => pref.matches;
   const unavailable = () => quiet() || document.hidden;
 
-  // --- Living Dragon Rig Controller ---
   const rig = {
     raf: 0,
     last: 0,
@@ -43,12 +45,16 @@ const Stage = (() => {
     wingRot: 0, wingScale: 1,
     wingRotTarget: 0, wingScaleTarget: 1,
     override: null,
-    lastFire: null
+    lastFire: null,
+    breathAge: 0,
+    crown: { angle: 0, velocity: 0 },
+    frill: { angle: 0, velocity: 0 },
+    membrane: { angle: 0, velocity: 0 }
   };
 
   function currentArmor() {
     const raw = Number(portrait?.dataset.armor);
-    return Number.isFinite(raw) ? raw : 3;
+    return Number.isInteger(raw) && raw >= 0 && raw <= 3 ? raw : 3;
   }
 
   function clearRigInline() {
@@ -56,6 +62,8 @@ const Stage = (() => {
       if (el) el.style.transform = '';
     }
     if (throatFire) throatFire.style.opacity = '0';
+    for (const el of [horns, fins, sail]) el?.removeAttribute('transform');
+    clearBreath();
   }
 
   function resetRig() {
@@ -73,6 +81,9 @@ const Stage = (() => {
     rig.neckScale = rig.neckScaleTarget = 1;
     rig.wingRot = rig.wingRotTarget = 0;
     rig.wingScale = rig.wingScaleTarget = 1;
+    for (const hinge of [rig.crown, rig.frill, rig.membrane]) {
+      hinge.angle = hinge.velocity = 0;
+    }
     if (portrait) portrait.classList.remove('hurt', 'hurt-1', 'hurt-2', 'hurt-3', 'charge', 'breach', 'yield', 'guard');
     clearRigInline();
     ensureRigLoop();
@@ -137,26 +148,61 @@ const Stage = (() => {
     };
   }
 
+  function clearBreath() {
+    rig.breathAge = 0;
+    for (const el of [smoke, flame]) if (el) el.style.opacity = '0';
+  }
+
+  function breathe(dt) {
+    if (spinButton?.disabled || active || rig.override) {
+      if (rig.breathAge) clearBreath();
+      return 0;
+    }
+    rig.breathAge += dt;
+    const drift = rig.breathAge % 4.6 - 1.5;
+    if (smoke) {
+      const u = clamp(drift / 1.48);
+      smoke.style.opacity = (.72 * Math.sin(Math.PI * u) ** 1.4).toFixed(3);
+      if (u > 0 && u < 1) smoke.setAttribute('transform',
+        `translate(${(12 * u).toFixed(2)} ${(-17 * u).toFixed(2)}) translate(383 248) scale(${(.38 + .62 * u).toFixed(3)}) translate(-383 -248)`);
+    }
+    const phase = rig.breathAge % 12.8 - 3.85;
+    if (phase >= 0 && phase < dt && !document.querySelector('dialog[open]')) LairAudio.play('puff');
+    const flick = clamp(phase / .72);
+    const tongue = Math.sin(Math.PI * flick) ** .75;
+    if (flame) {
+      flame.style.opacity = tongue.toFixed(3);
+      if (tongue > .005) flame.setAttribute('transform',
+        `translate(382 249) rotate(${(-3 + 7 * Math.sin(flick * 13)).toFixed(2)}) scale(${(.23 + 1.33 * tongue).toFixed(3)} ${(.5 + .82 * tongue).toFixed(3)}) translate(-382 -249)`);
+    }
+    return 6 * tongue + .9 * Math.sin(Math.PI * clamp(drift / .84));
+  }
+
+  function flex(hinge, target, stiffness, friction, dt) {
+    hinge.velocity = (hinge.velocity + (target - hinge.angle) * stiffness * dt) * Math.exp(-friction * dt);
+    hinge.angle += hinge.velocity * dt;
+    return hinge.angle;
+  }
+
   function stepRig(now) {
     rig.raf = 0;
-    const mainEl = document.querySelector('main');
     if (unavailable() || !head || (mainEl && mainEl.hidden)) {
-      if (quiet()) clearRigInline();
+      clearRigInline();
       return;
     }
     const dt = rig.last ? Math.min(0.05, Math.max(0.001, (now - rig.last) / 1000)) : 0.016;
     rig.last = now;
 
     const armor = currentArmor();
-    const rage = 3 - armor; // 0, 1, 2, 3
-    const speedFactor = 1 + rage * .22;
+    const rage = 3 - armor;
+    const spent = armor === 0 && !rig.override;
+    const speedFactor = spent ? .57 : 1 + rage * .22;
     rig.phase += dt * (Math.PI * 2 / 4.8) * speedFactor;
 
     const breathNeck = Math.sin(rig.phase);
     const breathHead = Math.sin(rig.phase - 0.75);
     const breathWing = Math.sin(rig.phase - 0.35);
 
-    // Natural irregular blinking
     rig.blinkTimer -= dt;
     if (rig.blinkTimer <= 0 && !rig.override?.noBlink) {
       rig.blinkState = 1;
@@ -166,7 +212,6 @@ const Stage = (() => {
       rig.blinkState = Math.max(0, rig.blinkState - dt * 5.8);
     }
 
-    // Idle board glance when no explicit gaze target is active
     if (!rig.override && (!rig.gazeTarget || now > rig.gazeExpire)) {
       rig.idleLookTimer -= dt;
       if (rig.idleLookTimer <= 0 && grid) {
@@ -184,13 +229,13 @@ const Stage = (() => {
       }
     }
 
-    // Compute baseline posture by armor damage state
     const stance = [
-      { headRot: 5.5, headX: -2, headY: 7, neckRot: 2.2, wingRot: 5, wingScale: 1.08, jaw: 4.8, throat: .26, brow: 4.5 }, // armor 0
-      { headRot: 2.8, headX: -1, headY: 3, neckRot: 1.2, wingRot: -4.5, wingScale: 1.05, jaw: 2.6, throat: .1, brow: 2.8 }, // armor 1
-      { headRot: -1.5, headX: 0, headY: 0, neckRot: -0.6, wingRot: -2.2, wingScale: 1.02, jaw: 1.1, throat: 0, brow: 1.4 }, // armor 2
-      { headRot: 0, headX: 0, headY: 0, neckRot: 0, wingRot: 0, wingScale: 1, jaw: 0.2, throat: 0, brow: 0 } // armor 3
+      { headRot: 7.8, headX: -5, headY: 12, neckRot: 2.8, wingRot: 5.4, wingScale: .94, jaw: 3.2, throat: .15, brow: 1.3, lid: .64 },
+      { headRot: -2.7, headX: 5, headY: -1, neckRot: 1.8, wingRot: -.25, wingScale: 1.035, jaw: 8.4, throat: .59, brow: 5.6, lid: .84 },
+      { headRot: -2.3, headX: 0, headY: -2, neckRot: -.6, wingRot: -.35, wingScale: 1.015, jaw: 2.8, throat: .19, brow: 2.7, lid: .93 },
+      { headRot: -.6, headX: 0, headY: 0, neckRot: 0, wingRot: .8, wingScale: .99, jaw: 1, throat: .12, brow: .7, lid: 1 }
     ][armor];
+    const exhale = breathe(dt);
 
     let targetGaze = { x: 0, y: 0 };
     if (rig.gazeTarget) {
@@ -219,8 +264,8 @@ const Stage = (() => {
       rig.neckScaleTarget = 1 + (breathNeck * .5 + .5) * (.016 + rage * .005);
       rig.wingRotTarget = stance.wingRot - breathWing * (2.6 + rage * .6);
       rig.wingScaleTarget = stance.wingScale + (breathWing * .5 + .5) * .03;
-      rig.jawTarget = stance.jaw + (breathHead * .5 + .5) * (1.3 + rage * .55);
-      rig.throatTarget = stance.throat ? stance.throat * (.78 + .22 * breathNeck) : 0;
+      rig.jawTarget = stance.jaw + exhale + (breathHead * .5 + .5) * (1.6 + rage * .33);
+      rig.throatTarget = stance.throat * (.76 + .24 * breathNeck) + exhale * .15;
       rig.browTarget = stance.brow;
     }
 
@@ -237,10 +282,19 @@ const Stage = (() => {
     rig.headRot = damp(rig.headRot, rig.headRotTarget, rate);
     rig.neckRot = damp(rig.neckRot, rig.neckRotTarget, rate);
     rig.neckScale = damp(rig.neckScale, rig.neckScaleTarget, 8);
-    rig.wingRot = damp(rig.wingRot, rig.wingRotTarget, rate);
-    rig.wingScale = damp(rig.wingScale, rig.wingScaleTarget, 8);
+    const yielding = portrait.classList.contains('yield');
+    const wingAngle = yielding ? 8 : Math.max(-3, Math.min(7, rig.wingRotTarget));
+    const span = yielding ? .91 : Math.min(wingAngle < 0 ? .995 : 1.04, rig.wingScaleTarget);
+    rig.wingRot = damp(rig.wingRot, wingAngle, 6.8);
+    rig.wingScale = damp(rig.wingScale, span, 5.4);
+    const crown = flex(rig.crown, rig.headRot - .75 * breathNeck, 95, 13, dt);
+    const frill = flex(rig.frill, rig.headRot + .28 * rig.jaw, 115, 11, dt);
+    const membrane = flex(rig.membrane, rig.wingRot - .72 * breathWing, 70, 10, dt);
+    horns?.setAttribute('transform', `rotate(${Math.max(-3, Math.min(3, (crown - rig.headRot) * .35)).toFixed(2)} 211 181)`);
+    fins?.setAttribute('transform', `rotate(${Math.max(-6, Math.min(6, (frill - rig.headRot) * .67)).toFixed(2)} 171 253)`);
+    sail?.setAttribute('transform', `skewX(${Math.max(-1.4, Math.min(1.4, (rig.wingRot - membrane) * -.49)).toFixed(2)})`);
 
-    const lidSquint = rig.override?.eyeScaleY ?? (rig.blinkState > 0 ? 1 - Math.sin(rig.blinkState * Math.PI) * .92 : 1);
+    const lidSquint = rig.override?.eyeScaleY ?? (rig.blinkState > 0 ? stance.lid * (1 - Math.sin(rig.blinkState * Math.PI) * .92) : (yielding ? .5 : stance.lid));
 
     if (neck) neck.style.transform = `rotate(${rig.neckRot.toFixed(2)}deg) scale(${rig.neckScale.toFixed(4)},${(1 + (rig.neckScale - 1) * .45).toFixed(4)})`;
     if (head) head.style.transform = `translate(${rig.headX.toFixed(2)}px,${rig.headY.toFixed(2)}px) rotate(${rig.headRot.toFixed(2)}deg)`;
@@ -295,7 +349,7 @@ const Stage = (() => {
       active();
     }
   }
-  // Reels in motion. A tap on the scene shortens the drop without revealing or changing the result.
+
   function rolling(on) { films = on ? [] : null; }
   function addFilm(animation) {
     if (!films) return;
@@ -311,6 +365,7 @@ const Stage = (() => {
     if (document.hidden) {
       settleMotion();
       if (rig.raf) { cancelAnimationFrame(rig.raf); rig.raf = 0; }
+      clearRigInline();
     } else {
       ensureRigLoop();
     }
@@ -322,7 +377,7 @@ const Stage = (() => {
 
   function frame(duration, draw, cleanup = () => {}) {
     return new Promise((resolve, reject) => {
-      let id, done = false;
+      let id, previous, done = false;
       const start = performance.now();
       function end(error) {
         if (done) return;
@@ -336,6 +391,8 @@ const Stage = (() => {
       }
       function tick(now) {
         if (unavailable()) return end();
+        if (previous !== undefined) density(now - previous);
+        previous = now;
         const elapsed = Math.max(0, now - start) * (quick ? 2.6 : 1);
         try { draw(clamp(elapsed / duration), elapsed, space()); }
         catch (error) { return end(error); }
@@ -349,12 +406,8 @@ const Stage = (() => {
   }
 
   function space() {
-    const b = field.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5);
-    const w = Math.round(b.width * d), h = Math.round(b.height * d);
-    if (field.width !== w) field.width = w;
-    if (field.height !== h) field.height = h;
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.clearRect(0, 0, b.width, b.height);
+    const b = field.getBoundingClientRect();
+    surface(ctx, b.width, b.height);
     return b;
   }
   function center(el, b) {
@@ -509,40 +562,136 @@ const Stage = (() => {
   }
 
   function slash(at, u, tier = 1) {
-    const size = Math.max(18, at.size * (46 + tier * 11));
-    const fade = (1 - u) ** 1.5;
-    const drawCut = (rotOffset, scale) => {
-      const s = size * scale;
+    if (u >= 1) return;
+    const size = Math.max(32 + tier * 5, at.size * (53 + tier * 13));
+    const sweep = ease(clamp(u / .42));
+    const fade = (1 - u) ** 1.19;
+    const cut = (angle, scale, alpha, jade) => {
+      if (alpha <= 0) return;
       ctx.save();
       ctx.translate(at.x, at.y);
-      ctx.rotate(at.angle + rotOffset);
-      ctx.globalAlpha = fade;
-      ctx.shadowColor = tier === 3 ? '#ff8b2b' : '#ffc46d';
-      ctx.shadowBlur = 12 + tier * 4;
-      ctx.fillStyle = tier === 3 ? '#fff6ce' : '#fff4c4';
+      ctx.rotate(at.angle + angle + (sweep - .5) * .72);
+      const r = size * scale;
+      ctx.scale(r, r);
+      ctx.globalAlpha = fade * alpha;
+      const edge = ctx.createLinearGradient(-.9, .38, .6, -.36);
+      edge.addColorStop(0, jade ? '#23544764' : '#a9562180');
+      edge.addColorStop(.34, jade ? '#399b7d' : '#e47b35');
+      edge.addColorStop(.62, jade ? '#87e9bd' : '#ffb54e');
+      edge.addColorStop(1, '#ffffe9');
       ctx.beginPath();
-      ctx.moveTo(-s, s * .18);
-      ctx.quadraticCurveTo(-s * .04, -s * .16, s, -s * .10);
-      ctx.quadraticCurveTo(s * .05, s * .15, -s, s * .18);
+      ctx.moveTo(-1.24, .26);
+      ctx.bezierCurveTo(-.61, .58, .58, .26, 1.02, -.64);
+      ctx.bezierCurveTo(.87, .29, .22, .79, -1.24, .26);
+      ctx.fillStyle = jade ? '#19574a' : '#a14322';
       ctx.fill();
-      ctx.restore();
-    };
-    drawCut(-.72, 1);
-    if (tier >= 2) drawCut(.42, .88);
-    if (tier >= 3) {
-      drawCut(-.12, 1.15);
-      // Expanding volcanic armor-breach shockwave ring
-      ctx.save();
-      ctx.globalAlpha = fade * .85;
-      ctx.strokeStyle = '#ffcb68';
-      ctx.lineWidth = 3.5 * (1 - u * .6);
-      ctx.shadowColor = '#ff6b1c';
-      ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.arc(at.x, at.y, size * (.35 + ease(u) * 1.45), 0, Math.PI * 2);
+      ctx.moveTo(-1.24, .26);
+      ctx.bezierCurveTo(-.5, .38, .55, .05, 1.02, -.64);
+      ctx.bezierCurveTo(.8, .21, .04, .59, -1.24, .26);
+      ctx.fillStyle = edge;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-.76, .3);
+      ctx.bezierCurveTo(-.08, .33, .65, -.04, 1.02, -.64);
+      ctx.strokeStyle = '#fff9dd';
+      ctx.lineWidth = .028;
       ctx.stroke();
       ctx.restore();
+    };
+    if (tier > 1) cut(.48, .74 + tier * .06, .86 * clamp(u * 13), true);
+    cut(-.8, .82 + sweep * .21, 1, false);
+    if (tier === 3) cut(-1.03, 1.23, .43 * clamp(u * 9), false);
+  }
+
+  const hotSpill = ['#fff1b6bb', '#ff9a4a62', '#f34a2430', '#f34a2400'];
+  const jadeSpill = ['#ffedafbd', '#e0aa5290', '#35c99342', '#18785a00'];
+  const hotEdge = ['#fffce9', '#fff1b2', '#ffb055', '#ff632e'];
+  const jadeEdge = ['#e4ffe2', '#89e8ab', '#33ad82', '#105945'];
+
+  function impactWave(x, y, radius, angle, life, tier) {
+    if (life >= 1) return;
+    const grow = ease(life), r = radius * (.32 + grow * 1.3);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(1, .64);
+    ctx.globalAlpha = (1 - life) ** 1.6;
+    ctx.lineWidth = 2.1 + tier * .6;
+    ctx.strokeStyle = '#cf642d';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, .45, 3.2);
+    ctx.moveTo(Math.cos(3.5) * r, Math.sin(3.5) * r);
+    ctx.arc(0, 0, r, 3.5, 5.8);
+    ctx.stroke();
+    ctx.lineWidth = 1.2 + tier * .3;
+    ctx.strokeStyle = '#ffd584';
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 1, .65, 2.62);
+    ctx.stroke();
+    ctx.strokeStyle = '#9ff3ba';
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 2, 3.67, 5.78);
+    ctx.stroke();
+    if (tier > 1) {
+      ctx.globalAlpha *= .63;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.2, 3.46, 4.84);
+      ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  function shard(x, y, r, angle, jade) {
+    const dx = Math.cos(angle) * r, dy = Math.sin(angle) * r;
+    const nx = -dy * .53, ny = dx * .53;
+    const edge = jade ? jadeEdge : hotEdge;
+    ctx.beginPath();
+    ctx.moveTo(x + dx, y + dy);
+    ctx.lineTo(x + nx, y + ny);
+    ctx.lineTo(x - dx * .84, y - dy * .84);
+    ctx.lineTo(x - dx * .35 - nx * .65, y - dy * .35 - ny * .65);
+    ctx.closePath();
+    ctx.fillStyle = edge[3];
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + dx, y + dy);
+    ctx.lineTo(x + nx, y + ny);
+    ctx.lineTo(x - dx * .84, y - dy * .84);
+    ctx.lineTo(x + dx * .13 - nx * .19, y + dy * .13 - ny * .19);
+    ctx.closePath();
+    ctx.fillStyle = edge[1];
+    ctx.fill();
+    ctx.strokeStyle = edge[0];
+    ctx.lineWidth = .86;
+    ctx.beginPath();
+    ctx.moveTo(x + nx, y + ny);
+    ctx.lineTo(x + dx, y + dy);
+    ctx.stroke();
+  }
+
+  function impactDebris(x, y, scale, angle, life, count, fan) {
+    if (life >= 1) return;
+    const travel = 1 - (1 - life) ** 2;
+    ctx.save();
+    for (let i = 0; i < count; i++) {
+      const a = angle + (fan ? Math.sin(i * 7.2) * 1.25 : i * 2.39996);
+      const r = scale * (.18 + travel * (.54 + i % 7 * .19));
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r + life * life * scale * .35;
+      const size = (1.9 + i % 5 * .86) * Math.max(.8, scale / 49) * (1 - life * .57);
+      ctx.globalAlpha = (1 - life) ** 1.38;
+      if (i % 3 !== 2) shard(px, py, size, a + life * (i % 2 ? 4 : -5), i % 4 !== 0);
+      else {
+        ctx.strokeStyle = i % 2 ? '#ffb267' : '#fff1bd';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px - Math.cos(a) * size * 2.9, py - Math.sin(a) * size * 2.9);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   function sparks(at, u, count, colorA = '#ffe39b', colorB = '#ffa64e') {
@@ -555,7 +704,7 @@ const Stage = (() => {
 
   function strike(blades, rows, armor) {
     const brokenIndex = Math.max(0, Math.min(2, 2 - armor));
-    const tier = brokenIndex + 1; // 1 = first, 2 = second, 3 = final scale
+    const tier = brokenIndex + 1;
     const contact = 520;
     const totalDur = tier === 3 ? 1320 : tier === 2 ? 1160 : 1080;
     const headings = [
@@ -584,7 +733,7 @@ const Stage = (() => {
           snapRate: 14
         };
         blades.forEach((cell, i) => {
-          const from = center(cell, b), launch = 78 + i / Math.max(1, blades.length - 1) * 102;
+          const from = center(cell, b), launch = 173 + i / Math.max(1, blades.length - 1) * 102;
           if (elapsed < launch) {
             star(from.x, from.y, 7 + elapsed / 24, '#fff2c4', clamp(elapsed / 72));
             return;
@@ -596,7 +745,7 @@ const Stage = (() => {
         return;
       }
       if (!impact) {
-        impact = { x: target.x + b.left, y: target.y + b.top };
+        impact = { x: target.x + b.left, y: target.y + b.top, w: b.width, h: b.height };
         portrait.classList.add('hurt', `hurt-${tier}`);
         LairAudio.play('strike', tier);
         Evolution.setArmor(armor, true);
@@ -604,7 +753,6 @@ const Stage = (() => {
       const t = elapsed - contact;
       const post = clamp(t / (totalDur - contact));
 
-      // Distinct physical character reaction for Impact 1 vs Impact 2 vs Impact 3
       if (tier === 1) {
         const kick = Math.sin(clamp(post / .36) * Math.PI);
         const settle = clamp((post - .36) / .64);
@@ -641,7 +789,6 @@ const Stage = (() => {
           snapRate: 20
         };
       } else {
-        // Impact 3: Cataclysmic final scale breach & roaring surge
         const recoil = Math.sin(clamp(post / .34) * Math.PI);
         const roar = clamp((post - .24) / .38) * (1 - clamp((post - .84) / .16));
         rig.override = {
@@ -661,14 +808,15 @@ const Stage = (() => {
         };
       }
 
-      slash(plateAnchor(brokenIndex, b) || target, clamp(t / (tier === 3 ? 460 : 350)), tier);
-      sparks(
-        { x: impact.x - b.left, y: impact.y - b.top },
-        clamp(t / (tier === 3 ? 520 : 400)),
-        Math.min(30, 10 + blades.length * 3 + tier * 4),
-        tier === 3 ? '#fff3a8' : '#ffe39b',
-        tier === 3 ? '#ff691c' : '#6af2a8'
-      );
+      const resized = Math.abs(impact.w - b.width) + Math.abs(impact.h - b.height) > 16;
+      const x = resized ? target.x : impact.x - b.left;
+      const y = resized ? target.y : impact.y - b.top;
+      const radius = Math.max(29 + tier * 6, target.size * (38 + tier * 15));
+      const pulse = 1 - clamp(t / (155 + tier * 52));
+      if (pulse > 0) Forge.glow(ctx, x, y, radius * (1.1 + tier * .14), jadeSpill, pulse * .9);
+      impactWave(x, y, radius, target.angle - .8, clamp(t / (180 + tier * 55)), tier);
+      slash(target, clamp(t / (tier === 3 ? 460 : 350)), tier);
+      impactDebris(x, y, radius, target.angle - .8, clamp(t / (tier === 3 ? 520 : 400)), 7 + tier * 4, false);
       showTitle(b, clamp((t - 65) / 110) * clamp(((totalDur - contact) - t) / 150));
     }, () => {
       rig.override = null;
@@ -677,48 +825,235 @@ const Stage = (() => {
     });
   }
 
-  function rune(at, radius, t, opacity) {
-    ctx.save();
-    ctx.translate(at.x, at.y);
-    ctx.rotate(t * .36);
-    ctx.globalAlpha = clamp(opacity);
-    ctx.strokeStyle = '#ffe68e';
-    ctx.lineWidth = 1.6;
-    for (const r of [radius, radius * .86]) {
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.stroke();
+  const jetSteps = 58;
+  const foilColors = ['#ff5b2d', '#ffa32f', '#ffcd59', '#ffed9b', '#ff7b38', '#ffd678'];
+
+  function mouthAnchor(b) {
+    const m = muzzleVector(b, 0);
+    const upper = head?.getScreenCTM(), lower = jaw?.getScreenCTM();
+    if (!upper || !lower) return m;
+    const x = Number(muzzle.getAttribute('cx')), y = Number(muzzle.getAttribute('cy'));
+    const lowerX = lower.a * x + lower.c * y + lower.e - b.left;
+    const lowerY = lower.b * x + lower.d * y + lower.f - b.top;
+    m.x = mix(m.x, lowerX, .45) - upper.a * 9;
+    m.y = mix(m.y, lowerY, .45) - upper.b * 9;
+    const dx = upper.a * 47 + upper.c * 3, dy = upper.b * 47 + upper.d * 3;
+    const len = Math.hypot(dx, dy) || 1;
+    m.ux = dx / len;
+    m.uy = dy / len;
+    return m;
+  }
+
+  function paintJet(m, x, y, b, cell, adv, fade, t, flow) {
+    if (fade <= 0 || adv <= .01) return;
+    const distance = Math.hypot(x - m.x, y - m.y);
+    const bend = Math.min(distance * .36, 116, Math.max(23, (b.width - m.x) * .8));
+    const ax = m.x + m.ux * bend, ay = m.y + m.uy * bend;
+    const bx = mix(ax, x, .69) + (x < m.x ? bend * .37 : 0);
+    const by = mix(ay, y, .73) - Math.min(37, distance * .075);
+    const scale = Math.max(15, Math.min(39, cell * .31, 10 + distance * .073));
+    const [px, py, nx, ny, wide] = flow;
+    const phase = t * 16.7;
+    for (let i = 0; i <= jetSteps; i++) {
+      const k = i / jetSteps, s = k * adv, u = 1 - s;
+      const c0 = u * u * u, c1 = 3 * u * u * s, c2 = 3 * u * s * s, c3 = s * s * s;
+      const dx = u * u * (ax - m.x) + 2 * u * s * (bx - ax) + s * s * (x - bx);
+      const dy = u * u * (ay - m.y) + 2 * u * s * (by - ay) + s * s * (y - by);
+      const len = Math.hypot(dx, dy) || 1;
+      nx[i] = -dy / len;
+      ny[i] = dx / len;
+      const stir = Math.sin(s * 15 - phase) * Math.sin(s * Math.PI) * scale * .11;
+      px[i] = c0 * m.x + c1 * ax + c2 * bx + c3 * x + nx[i] * stir;
+      py[i] = c0 * m.y + c1 * ay + c2 * by + c3 * y + ny[i] * stir;
+      wide[i] = (.26 + Math.sin(Math.PI * k) ** .76 * (.52 + s * .9)) * scale;
+      if (i === jetSteps) wide[i] *= clamp((adv - .87) / .13) + .08;
     }
-    for (let i = 0; i < 12; i++) {
-      ctx.rotate(Math.PI / 6);
+    const point = (i, offset, first) => {
+      const xx = px[i] + nx[i] * offset, yy = py[i] + ny[i] * offset;
+      if (first) ctx.moveTo(xx, yy);
+      else ctx.lineTo(xx, yy);
+    };
+    const band = (first, last, gain, twist, weight, skew) => {
       ctx.beginPath();
-      ctx.moveTo(0, -radius);
-      ctx.lineTo(3, -radius * .94);
-      ctx.lineTo(0, -radius * .88);
-      ctx.lineTo(-3, -radius * .94);
+      for (let i = first; i <= last; i++) {
+        const k = (i - first) / (last - first), w = wide[i];
+        const fold = Math.sin(i * .39 * adv - phase + twist);
+        const fringe = skew ? Math.sin(i * .95 * adv - phase * .96) * .08 : 0;
+        point(i, w * (fold * gain + weight * (skew ? 1 + fold * .38 + fringe : Math.sin(k * Math.PI) ** .74)), i === first);
+      }
+      for (let i = last; i >= first; i--) {
+        const k = (i - first) / (last - first), w = wide[i];
+        const fold = Math.sin(i * .39 * adv - phase + twist);
+        const fringe = skew ? Math.sin(i * .83 * adv - phase * 1.08 + 1.4) * .13 : 0;
+        point(i, w * (fold * gain - weight * (skew ? 1 - fold * .29 + fringe : Math.sin(k * Math.PI) ** .74) * (skew ? .77 : 1)), false);
+      }
       ctx.closePath();
-      ctx.stroke();
+      ctx.fill();
+    };
+    ctx.save();
+    ctx.globalAlpha = fade * .56;
+    for (let i = 0; i < 6; i++) {
+      const k = (t * (.55 + i % 3 * .06) + i * .171) % 1;
+      const j = Math.min(jetSteps, Math.round(k * jetSteps));
+      if (k < .17) continue;
+      const side = i % 2 ? 1 : -1, r = scale * (.3 + k * .9);
+      const sx = px[j] + nx[j] * side * (wide[j] + r * .42);
+      const sy = py[j] + ny[j] * side * (wide[j] + r * .42) - r * k * .63;
+      ctx.fillStyle = i % 2 ? '#382027a8' : '#221e2ab8';
+      ctx.beginPath();
+      ctx.moveTo(sx - r, sy + r * .24);
+      ctx.bezierCurveTo(sx - r * .47, sy + r * .44, sx - r * .32, sy - r * .6, sx + r * .22, sy - r * .7);
+      ctx.bezierCurveTo(sx + r * .82, sy - r * .76, sx + r * .95, sy - r * .21, sx + r * .5, sy - r * .07);
+      ctx.bezierCurveTo(sx + r * .45, sy - r * .44, sx + r * .14, sy - r * .45, sx + r * .06, sy - r * .05);
+      ctx.bezierCurveTo(sx - r * .19, sy + r * .39, sx - r * .59, sy + r * .44, sx - r, sy + r * .24);
+      ctx.fill();
+    }
+    const middle = Math.round(jetSteps * .5), tip = adv > .95 ? 1 : 0;
+    ctx.globalAlpha = 1;
+    Forge.glow(ctx, px[middle], py[middle], scale * 2.7, hotSpill, fade * .49);
+    Forge.glow(ctx, m.x, m.y, Math.max(18, m.size * 30), hotSpill, fade * .88);
+    const mantle = ctx.createLinearGradient(m.x, m.y, px[jetSteps] + .01, py[jetSteps]);
+    mantle.addColorStop(0, '#ff9a29');
+    mantle.addColorStop(.23, '#ff8e34');
+    mantle.addColorStop(.55, '#fc4215');
+    mantle.addColorStop(1, tip ? '#ff9b48' : '#f9632c');
+    ctx.globalAlpha = fade * .66;
+    ctx.fillStyle = '#a43125';
+    band(0, jetSteps, .41, -.6, 1.27, true);
+    ctx.fillStyle = mantle;
+    ctx.globalAlpha = fade * .96;
+    band(0, jetSteps, .23, 0, .97, true);
+    for (let j = 0; j < 13; j++) {
+      const k = (t * (.61 + (j % 3) * .1) + j * .618) % 1;
+      const i = Math.floor(3 + k * (jetSteps - 10));
+      const side = j % 2 ? 1 : -1;
+      const w = wide[i], l = Math.min(scale * (1.1 + j % 4 * .36), distance * adv * .22);
+      ctx.save();
+      ctx.globalAlpha = fade * Math.sin(k * Math.PI) ** .6;
+      ctx.translate(px[i], py[i]);
+      ctx.transform(ny[i], -nx[i], nx[i] * side, ny[i] * side, 0, 0);
+      ctx.scale(l, w);
+      ctx.fillStyle = foilColors[j % foilColors.length];
+      ctx.beginPath();
+      ctx.moveTo(-.36, .2);
+      ctx.bezierCurveTo(-.09, 1.15, .15, .84, .28, 1.39);
+      ctx.quadraticCurveTo(.31, 1.14, .23, .97);
+      ctx.bezierCurveTo(.56, 1.44, .7, .93, 1.06, 1.66 + .24 * Math.sin(phase + j));
+      ctx.bezierCurveTo(.8, .73, .44, 1.1, .42, .41);
+      ctx.lineTo(.34, .62);
+      ctx.quadraticCurveTo(.09, .24, -.36, .2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#ffd77e';
+    ctx.globalAlpha = fade;
+    band(0, jetSteps, .18, .74, .42, true);
+    const molten = ctx.createLinearGradient(m.x, m.y, px[jetSteps] + .01, py[jetSteps]);
+    molten.addColorStop(0, '#fff8d3');
+    molten.addColorStop(.43, '#ffffef');
+    molten.addColorStop(.68, '#fffacb');
+    molten.addColorStop(1, '#ffe57e');
+    ctx.fillStyle = molten;
+    band(0, jetSteps, .18, .74, .21, true);
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.rotate(Math.atan2(m.uy, m.ux));
+    ctx.scale(m.size, m.size);
+    Forge.glow(ctx, -21, 0, 49, hotSpill, .93);
+    const throat = ctx.createLinearGradient(-56, 0, 11, 0);
+    throat.addColorStop(0, '#ef3a0c00');
+    throat.addColorStop(.38, '#ff761df2');
+    throat.addColorStop(.77, '#ffeb8d');
+    throat.addColorStop(1, '#fff9de00');
+    ctx.fillStyle = throat;
+    ctx.beginPath();
+    ctx.moveTo(-57, -1);
+    ctx.bezierCurveTo(-31, -18, -26, -6, -19, -13);
+    ctx.quadraticCurveTo(-20, -8, -25, -6);
+    ctx.quadraticCurveTo(-8, -11, 12, -5);
+    ctx.lineTo(12, 5);
+    ctx.bezierCurveTo(-24, 12, -20, 5, -44, 11);
+    ctx.quadraticCurveTo(-39, 6, -34, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    for (let j = 0; j < 5; j++) {
+      const k = (t * .48 + j * .213) % 1;
+      const f = 4 + k * (jetSteps - 8), i = f | 0, a = f - i;
+      const fx = mix(nx[i], nx[i + 1], a), fy = mix(ny[i], ny[i + 1], a);
+      const side = j % 2 ? 1 : -1, w = scale * side, h = mix(wide[i], wide[i + 1], a) * side;
+      const cx = mix(px[i], px[i + 1], a) + fx * h, cy = mix(py[i], py[i + 1], a) + fy * h;
+      const tx = fy * w * side, ty = -fx * w * side;
+      const dx = fx * w, dy = fy * w;
+      ctx.globalAlpha = fade * Math.sin(k * Math.PI) * .89;
+      ctx.fillStyle = j % 2 ? '#ffda7a' : '#ff8246';
+      ctx.beginPath();
+      ctx.moveTo(cx - tx * .6, cy - ty * .6);
+      ctx.bezierCurveTo(cx + dx * .55, cy + dy * .55, cx + tx * .84 + dx * 1.32, cy + ty * .84 + dy * 1.32, cx + tx * 1.2 + dx * .52, cy + ty * 1.2 + dy * .52);
+      ctx.bezierCurveTo(cx + tx * 1.23 + dx * .9, cy + ty * 1.23 + dy * .9, cx + dx * .74, cy + dy * .74, cx - tx * .6, cy - ty * .6);
+      ctx.fill();
+    }
+    for (let j = 0; j < 23; j++) {
+      const u = (t * (.83 + j % 6 * .049) + j * .618) % 1;
+      const i = Math.round(u * jetSteps), off = Math.sin(j * 7.7 + u * 4) * wide[i] * (1.1 + u * 1.25);
+      const cx = px[i] + nx[i] * off, cy = py[i] + ny[i] * off - u * u * 11;
+      const r = 2.4 + j % 5 * 1.63;
+      ctx.globalAlpha = fade * Math.sin(u * Math.PI) * .86;
+      ctx.fillStyle = j % 3 ? '#ffb460' : '#fff3b4';
+      ctx.beginPath();
+      ctx.moveTo(cx + ny[i] * r, cy - nx[i] * r);
+      ctx.lineTo(cx + nx[i] * 1.65, cy + ny[i] * 1.65);
+      ctx.lineTo(cx - ny[i] * r * .72, cy + nx[i] * r * .72);
+      ctx.lineTo(cx - nx[i] * .64, cy - ny[i] * .64);
+      ctx.fill();
     }
     ctx.restore();
   }
 
-  function evalCubic(p0, p1, p2, p3, s) {
-    const u = 1 - s;
-    const x = u * u * u * p0.x + 3 * u * u * s * p1.x + 3 * u * s * s * p2.x + s * s * s * p3.x;
-    const y = u * u * u * p0.y + 3 * u * u * s * p1.y + 3 * u * s * s * p2.y + s * s * s * p3.y;
-    const tx = 3 * u * u * (p1.x - p0.x) + 6 * u * s * (p2.x - p1.x) + 3 * s * s * (p3.x - p2.x);
-    const ty = 3 * u * u * (p1.y - p0.y) + 6 * u * s * (p2.y - p1.y) + 3 * s * s * (p3.y - p2.y);
-    return { x, y, tx, ty };
+  function fireBloom(x, y, angle, size, u, full) {
+    if (u < 0 || u >= 1) return;
+    const intensity = (1 - u) ** 1.35, flare = (.56 + ease(u) * .57) * size;
+    Forge.glow(ctx, x, y, size * (full ? 1.9 : 1.43), full ? hotSpill : jadeSpill, intensity * .86);
+    if (full) impactWave(x, y, size * .81, angle, clamp(u * 2.6), 2);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(flare, flare);
+    ctx.globalAlpha = intensity;
+    for (let j = 0; j < (full ? 7 : 4); j++) {
+      const dir = (j - (full ? 3 : 1.5)) * .51;
+      const reach = .58 + (j * 7 % 5) * .12;
+      ctx.save();
+      ctx.rotate(dir);
+      ctx.fillStyle = j % 3 === 1 ? '#ff7033' : '#ffa73d';
+      ctx.beginPath();
+      ctx.moveTo(-.32, 0);
+      ctx.bezierCurveTo(.17, -.33, reach * .53, -.02, reach, -.31);
+      ctx.bezierCurveTo(reach * .87, -.02, reach * .67, .16, .26, .14);
+      ctx.quadraticCurveTo(-.02, .24, -.32, 0);
+      ctx.fill();
+      ctx.fillStyle = j % 2 ? '#ffd47a' : '#fff5b7';
+      ctx.beginPath();
+      ctx.moveTo(-.14, 0);
+      ctx.bezierCurveTo(.16, -.16, reach * .45, .05, reach * .89, -.22);
+      ctx.quadraticCurveTo(reach * .57, .12, -.14, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+    impactDebris(x, y, size, angle, u, full ? 16 : 4, true);
   }
 
   function breath(rows) {
     const crowns = [...grid.querySelectorAll('.cell[data-relic="C"]')];
     const emeralds = [...grid.querySelectorAll('.cell[data-relic="E"]')];
-    const colors = ['#128255', '#22c277', '#61ef84', '#c5fa91', '#fff5b3'];
+    const targets = crowns.length ? crowns : emeralds;
+    const xy = new Float32Array(targets.length * 2);
+    const flow = Array.from({ length: 5 }, () => new Float32Array(jetSteps + 1));
+    let primary = -1, exhaled = false;
     title('JADEFANG BREATHES', 'Dragonfire');
     portrait.classList.add('charge');
-    focusBoard(crowns.length ? crowns : emeralds);
-    let exhaled = false;
+    focusBoard(targets);
 
     return frame(1930, (p, elapsed, b) => {
       if (!exhaled && p >= .13) {
@@ -728,13 +1063,10 @@ const Stage = (() => {
       paylines(rows, b, elapsed);
       const t = elapsed / 1000;
       const board = center(grid, b);
-
-      // Dragon inhale -> wide-jaw roar exhale -> smooth recovery
       const inhale = clamp(p / .15);
-      const exhaleEnv = clamp((p - .12) / .14) * (1 - clamp((p - .8) / .2));
-      const jawAngle = inhale * 7 + exhaleEnv * 12;
+      const exhaleEnv = clamp((p - .09) / .16) * (1 - clamp((p - .8) / .2));
+      const jawAngle = (inhale * 8 + exhaleEnv * 15) * (1 - clamp((p - .8) / .2) * .65);
       const portraitMode = b.height > b.width;
-
       rig.override = {
         headRot: -8 * inhale * (1 - exhaleEnv) + (portraitMode ? 11 : 3.5) * exhaleEnv,
         headX: -5 * inhale * (1 - exhaleEnv) + 5 * exhaleEnv,
@@ -750,120 +1082,51 @@ const Stage = (() => {
         noBlink: true,
         snapRate: 15
       };
-
-      const m = muzzleVector(b, rig.jaw);
-      let dest;
-      if (crowns.length) {
-        let sx = 0, sy = 0;
-        for (const c of crowns) { const pt = center(c, b); sx += pt.x; sy += pt.y; }
-        dest = { x: sx / crowns.length, y: sy / crowns.length };
-      } else {
-        dest = { x: board.x + board.w * .08, y: board.y };
+      const m = mouthAnchor(b);
+      let sx = 0, sy = 0;
+      for (let i = 0; i < targets.length; i++) {
+        const r = targets[i].getBoundingClientRect();
+        sx += xy[i * 2] = r.left + r.width * .5 - b.left;
+        sy += xy[i * 2 + 1] = r.top + r.height * .5 - b.top;
       }
+      if (primary < 0 && targets.length) {
+        sx /= targets.length;
+        sy /= targets.length;
+        let best = Infinity;
+        for (let i = 0; i < targets.length; i++) {
+          const cost = Math.hypot(xy[i * 2] - sx, xy[i * 2 + 1] - sy) + Math.hypot(xy[i * 2] - m.x, xy[i * 2 + 1] - m.y) * .12;
+          if (cost < best) { best = cost; primary = i; }
+        }
+      }
+      const x = primary < 0 ? board.x : xy[primary * 2];
+      const y = primary < 0 ? board.y : xy[primary * 2 + 1];
       if (p >= .15 && p <= .7) {
-        rig.lastFire = {
-          x: m.x, y: m.y, ux: m.ux, uy: m.uy,
-          dx: dest.x - m.x, dy: dest.y - m.y,
-          portrait: portraitMode
-        };
+        rig.lastFire = { x: m.x, y: m.y, ux: m.ux, uy: m.uy, dx: x - m.x, dy: y - m.y, portrait: portraitMode };
       }
-
-      // Inhale emerald energy pulses from trigger Emeralds on the board
-      if (p < .26 && emeralds.length) {
+      if (p < .24) {
         const pull = clamp(p / .24);
-        const alpha = Math.sin(pull * Math.PI) * .85;
+        const alpha = Math.sin(pull * Math.PI) * .7;
         for (const eCell of emeralds) {
           const ep = center(eCell, b);
-          const mx = mix(ep.x, m.x, pull * .32);
-          const my = mix(ep.y, m.y, pull * .32);
-          star(mx, my, 5 + pull * 4, '#7dffb9', alpha);
+          star(mix(ep.x, m.x, pull * .27), mix(ep.y, m.y, pull * .27), 4 + pull * 3, '#a3ffc0', alpha);
         }
       }
-
-      // Orientation-proof cubic Bezier flame exiting strictly along snout vector U
-      const dist = Math.hypot(dest.x - m.x, dest.y - m.y);
-      const throwLen = Math.max(46, Math.min(148, dist * .46));
-      const p0 = { x: m.x, y: m.y };
-      const p1 = { x: m.x + m.ux * throwLen, y: m.y + m.uy * throwLen };
-      const p2 = portraitMode
-        ? { x: mix(p1.x, dest.x, .58) + 28, y: mix(p1.y, dest.y, .45) }
-        : { x: mix(p1.x, dest.x, .62), y: Math.min(m.y, dest.y) - Math.min(b.height * .15, 58) };
-      const p3 = dest;
-
-      const adv = clamp((p - .13) * 3.7), fade = clamp((.85 - p) * 5) * clamp(adv * 6);
-
-      // Muzzle throat bloom right inside the open fanged jaws
-      if (fade > 0) {
-        const bloomR = Math.max(14, m.size * 28) * (.85 + .2 * Math.sin(t * 28));
-        ctx.save();
-        const mg = ctx.createRadialGradient(m.x, m.y, 1, m.x, m.y, bloomR);
-        mg.addColorStop(0, `rgba(255, 252, 200, ${(fade * .95).toFixed(3)})`);
-        mg.addColorStop(.45, `rgba(98, 245, 152, ${(fade * .68).toFixed(3)})`);
-        mg.addColorStop(1, 'rgba(22, 137, 90, 0)');
-        ctx.fillStyle = mg;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, bloomR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      const sample = (s, offset = 0) => {
-        const pt = evalCubic(p0, p1, p2, p3, s);
-        const nLen = Math.hypot(pt.tx, pt.ty) || 1;
-        const nx = -pt.ty / nLen, ny = pt.tx / nLen;
-        const arch = Math.sin(s * Math.PI);
-        const flutter = Math.sin(s * 11 - t * 16) * arch * 8 + offset;
-        return { x: pt.x + nx * flutter, y: pt.y + ny * flutter, nx, ny };
-      };
-
-      for (let j = 0; adv && fade && j < colors.length; j++) {
-        ctx.save();
-        ctx.fillStyle = colors[j];
-        ctx.globalAlpha = fade * (j === 0 ? .3 : .7);
-        ctx.beginPath();
-        for (const side of [1, -1]) for (let i = 0; i <= 44; i++) {
-          const s = adv * (side === 1 ? i / 44 : 1 - i / 44);
-          const taper = Math.sin(Math.PI * s / adv);
-          const width = (2.5 + Math.max(0, taper) ** .72 * (15 + 28 * s)) * (1 - j * .2);
-          const wave = 1 + .26 * Math.sin(s * 27 - t * 22 + j * .45) + .11 * Math.sin(s * 60 + t * 7);
-          const q = sample(s);
-          const ox = q.x + side * q.nx * width * wave;
-          const oy = q.y + side * q.ny * width * wave;
-          if (side === 1 && i === 0) ctx.moveTo(ox, oy);
-          else ctx.lineTo(ox, oy);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      for (let j = 0; fade && j < 40; j++) {
-        const s = (t * (.62 + j % 7 * .05) + j * .618) % 1;
-        if (s > adv) continue;
-        const q = sample(s, Math.sin(j * 7.12 + s * 3) * s * (16 + j % 14 * 3));
-        star(q.x, q.y, 1.8 + j % 4, j % 3 ? '#9af779' : '#ffbd58', fade * Math.sin(s * Math.PI));
-      }
-
-      // Impact rune & crown-by-crown fire cascade so every visible Crown visually fuels the bonus
-      const impact = clamp((p - .38) * 2.65);
-      if (impact > 0 && impact < 1) {
-        rune(dest, Math.min(86, board.w * .15) * (.3 + impact), t, 1 - impact);
-        sparks(dest, impact, 22, '#9af779', '#ffcf64');
-        for (let ci = 0; ci < crowns.length; ci++) {
-          const cp = center(crowns[ci], b);
-          const cu = clamp((impact - ci * .07) * 1.25);
-          if (cu <= 0 || cu >= 1) continue;
-          ctx.save();
-          ctx.globalAlpha = (1 - cu) * .9;
-          ctx.strokeStyle = '#ffdf7e';
-          ctx.shadowColor = '#3be88c';
-          ctx.shadowBlur = 10;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(cp.x, cp.y, Math.min(cp.w, cp.h) * (.3 + cu * .35), 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-          sparks(cp, cu, 6, '#fff4b0', '#5cf5a6');
+      const cell = Math.min(board.w / 5, board.h / 4);
+      const flight = clamp((p - .13) / .232), adv = flight * (1.23 - .23 * flight);
+      const fade = clamp(flight * 5) * (1 - ease(clamp((p - .69) / .22)));
+      paintJet(m, x, y, b, cell, adv, fade, t, flow);
+      const life = (p - .362) / .33;
+      if (life >= 0 && life < 1) {
+        const angle = Math.atan2(y - m.y, x - m.x);
+        fireBloom(x, y, angle, cell * .53, life, true);
+        for (let i = 0; i < targets.length; i++) {
+          if (i === primary) continue;
+          const tx = xy[i * 2], ty = xy[i * 2 + 1];
+          const dist = Math.hypot(tx - x, ty - y);
+          const u = (life - .12 - Math.min(.34, dist / (cell * 10))) * 1.84;
+          if (u < 0 || u >= 1) continue;
+          const a = Math.atan2(ty - y, tx - x);
+          fireBloom(tx, ty, a, cell * .3, u, false);
         }
       }
       showTitle(b, clamp((p - .46) * 6) * clamp((1 - p) * 8));
@@ -898,8 +1161,7 @@ const Stage = (() => {
     if (!ink) return;
     const fx = tierFx[tier] || tierFx.hunt;
     const w = innerWidth, h = innerHeight, radius = Math.min(w, h) * .016;
-    if (shower.width !== w || shower.height !== h) { shower.width = w; shower.height = h; }
-    ink.clearRect(0, 0, w, h);
+    surface(ink, w, h);
     const total = award ? fx.count : 48;
     for (let i = 0; i < total; i++) {
       const u = (p * (.7 + i % 5 * .09) + i * .618) % 1, a = i * 1.93;
@@ -938,12 +1200,17 @@ const Stage = (() => {
       }
     }
     const fx = tierFx[tier] || tierFx.hunt;
+    const [rise, tilt, zoom, flare] = {
+      hunt: [12, 0, .24, .06], big: [27, -7, .29, .09], royal: [-21, 0, .14, .04],
+      mythic: [5, 13, .5, .1], dragon: [18, -4, -.31, .065], peak: [0, 0, .64, .13]
+    }[tier];
     skipAfter = performance.now() + 400;
     await frame(duration, p => {
       const reveal = clamp(p * 4.4), exit = clamp((p - .83) / .17);
-      const scale = .76 + .24 * ease(reveal) + .065 * Math.sin(reveal * Math.PI) - .09 * exit ** 2;
+      const lift = 1 - ease(reveal);
+      const scale = 1 - zoom * lift + flare * Math.sin(reveal * Math.PI) - .09 * exit ** 2;
       crest.style.opacity = clamp(p * 8) * (1 - exit ** 2);
-      regalia.style.transform = `translateY(${(1 - ease(reveal)) * 9 + .6 * Math.sin(6 * p)}%) scale(${scale})`;
+      regalia.style.transform = `translateY(${rise * lift + .6 * Math.sin(6 * p)}%) rotate(${tilt * lift}deg) scale(${scale})`;
       vanes.style.transform = `scaleX(${.35 + .65 * ease(clamp(p * 3.3))})`;
       rays.style.transform = `rotate(${p * fx.spinSpeed}deg)`;
       scatter(p, award, tier);
@@ -997,7 +1264,7 @@ const Stage = (() => {
     } finally {
       rig.override = null;
       if (res.damage) Evolution.setArmor(res.next.armor);
-      if (entering) enter();
+      if (entering) { Forge.releaseWing(); enter(); }
     }
   }
 

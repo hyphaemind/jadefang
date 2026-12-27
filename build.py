@@ -40,18 +40,16 @@ def render(demo):
     parts = dict(CSS=text('src/cabinet.css'), MOTIONCSS=text('src/motion.css'), DRAGON=text('art/jadefang.svg'),
                  CREST=text('art/crest.svg'), RELIQUARY=text('art/reliquary.svg'), WING=text('art/wing.svg'),
                  ENGINE=text('engine.js'), MOTION=text('src/drawing.js')+'\n'+text('src/motion.js'),
-                 EVOLUTION=text('src/forge.js')+'\n'+text('src/evolution.js'), EVOCSS=text('src/evolution.css'), UI=text('src/cabinet.js'),
+                 EVOLUTION=text('src/forge.js')+'\n'+text('src/evolution.js'), EVOCSS=text('src/evolution.css'), UI=text('src/relics.js')+'\n'+text('src/cabinet.js'),
                  HUDCSS=text('src/hud.css'), AUDIO=text('src/sound.js'), HELP=text('src/guide.js'),
                  RECORDS=entries, CONFIG=compact(config),
                  CLIENT=text('src/demo.js')+'\nconst RoundSource=JadeDemo;' if demo else text('src/rgs.js')+'\nconst RoundSource=JadeRgs;')
     page = text('src/cabinet.html')
     for key, value in parts.items():
         page = page.replace('@@'+key+'@@', value)
-    for image in ('hall', 'wordmark', 'caldera', *'KSOCET'):
-        ext = 'svg' if image in ('wordmark','caldera') else 'webp'
-        mime = 'svg+xml' if ext == 'svg' else 'webp'
-        data = base64.b64encode((root/'art'/f'{image}.{ext}').read_bytes()).decode()
-        page = page.replace(f'@@{image.upper()}@@', f'data:image/{mime};base64,{data}')
+    for image in ('citadel', 'spire', 'wordmark', 'caldera', 'crucible', *'KSOCET'):
+        data = base64.b64encode((root/'art'/f'{image}.svg').read_bytes()).decode()
+        page = page.replace(f'@@{image.upper()}@@', f'data:image/svg+xml;base64,{data}')
     if '@@' in page or ('JadeRgs' in page) == demo or ('JadeDemo' in page) != demo:
         raise ValueError('Incomplete or mixed build')
     path = root/'index.html' if demo else root/'dist/engine/index.html'

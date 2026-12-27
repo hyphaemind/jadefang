@@ -16,3 +16,33 @@ function drawStar(ctx, x, y, r, color, opacity = 1) {
     ctx.fill();
     ctx.restore();
   }
+
+function densityBudget() {
+  let ceiling = 2, elapsed = 0, good = 0;
+  const samples = [];
+  return (dt) => {
+    if (dt > 0 && dt < 1000) {
+      samples.push(dt);
+      elapsed += dt;
+      if (elapsed >= 1000) {
+        samples.sort((a, b) => a - b);
+        const p95 = samples[Math.ceil(samples.length * .95) - 1];
+        if (p95 > 24) ceiling = Math.max(1, ceiling - .5);
+        good = p95 < 19 ? good + 1 : 0;
+        if (good === 4) { ceiling = Math.min(2, ceiling + .5); good = 0; }
+        samples.length = elapsed = 0;
+      }
+    }
+    return Math.min(devicePixelRatio || 1, ceiling);
+  };
+}
+const density = densityBudget();
+
+function surface(ctx, width, height) {
+  const d = density(), canvas = ctx.canvas;
+  const w = Math.max(1, Math.round(width * d)), h = Math.max(1, Math.round(height * d));
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+}

@@ -16,13 +16,13 @@ Engine Network asks for square, portrait and landscape options, plus separable g
 
 | Asset | Pixels | Format | Source and use |
 | --- | --- | --- | --- |
-| [`dungeon.webp`](../operator/dungeon.webp) | 1376 × 768 | WebP | Brightened dungeon plate from `art/hall.webp`; background layer |
-| [`dragon.png`](../operator/dragon.png) | 729 × 908 | Transparent PNG | Rasterized and trimmed `art/jadefang.svg`; foreground layer |
+| [`dungeon.webp`](../operator/dungeon.webp) | 2560 × 1440 | WebP | Graded citadel plate from `art/citadel.svg`; background layer |
+| [`dragon.png`](../operator/dragon.png) | 731 × 908 | Transparent PNG | Rasterized and trimmed `art/jadefang.svg`; foreground layer |
 | [`wordmark.svg`](../operator/wordmark.svg) | 900 × 155 viewBox | SVG | Unchanged `art/wordmark.svg`; scalable game logo |
 | [`wordmark.png`](../operator/wordmark.png) | 1800 × 310 | Transparent PNG | 2× raster export of the same game logo |
-| [`jade-scale.png`](../operator/jade-scale.png) | 256 × 256 | Transparent PNG | Sword symbol from `art/S.webp` |
+| [`jade-scale.png`](../operator/jade-scale.png) | 256 × 256 | Transparent PNG | Sword symbol from `art/S.svg` |
 
-The three stills are separately composed from the existing dungeon, dragon and wordmark. Their only text is the game title. No game UI, screenshots, payout claims, external artwork or newly generated assets were used.
+The three stills are separately composed from the citadel, dragon and wordmark. The portrait uses `art/spire.svg` rather than stretching the landscape. Their only text is the game title. No game UI, screenshots, payout claims, external artwork or outside image services were used.
 
 ## Studio handoff
 

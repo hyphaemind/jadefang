@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="K-gold" x1="0" y1=".6" x2="1" y2=".38"><stop stop-color="#5d3427"/><stop offset=".16" stop-color="#ad6d3d"/><stop offset=".36" stop-color="#ffe690"/><stop offset=".49" stop-color="#ffefb1"/><stop offset=".58" stop-color="#d49b55"/><stop offset=".73" stop-color="#724b32"/><stop offset=".89" stop-color="#bc9055"/><stop offset="1" stop-color="#86cdd4"/></linearGradient>
+<linearGradient id="K-wire" x1=".25" y1="0" x2=".8" y2="1"><stop stop-color="#fff6ca"/><stop offset=".21" stop-color="#e2ac68"/><stop offset=".39" stop-color="#80603a"/><stop offset=".61" stop-color="#d5a757"/><stop offset=".85" stop-color="#a76d42"/><stop offset="1" stop-color="#7fdbe6"/></linearGradient>
+<linearGradient id="K-edge" x1=".1" y1="0" x2="1" y2="1"><stop stop-color="#fffad5"/><stop offset=".33" stop-color="#f7d98f"/><stop offset=".65" stop-color="#704027"/><stop offset=".82" stop-color="#f3be68"/><stop offset="1" stop-color="#a0e7ee"/></linearGradient>
+<radialGradient id="K-blue" cx=".34" cy=".24" r=".88"><stop stop-color="#b9ffff"/><stop offset=".23" stop-color="#57c8ff"/><stop offset=".52" stop-color="#2869e1"/><stop offset=".78" stop-color="#192785"/><stop offset="1" stop-color="#080e43"/></radialGradient>
+<linearGradient id="K-glass" x1=".1" y1="0" x2=".83" y2="1"><stop stop-color="#83deff"/><stop offset=".42" stop-color="#418dfd"/><stop offset=".6" stop-color="#2140b5"/><stop offset="1" stop-color="#4dd5ff"/></linearGradient>
+<path id="K-tracery" d="M118 92c-13 8-19-5-13-10 5-4 11 1 7 5-19 0-39-19-39-44 0-19 12-38 31-40 15-3 28 7 30 20 2 8-5 13-10 9-6-5-2-11 3-10-9-17-29-13-34 0-5 14 10 27 16 17m15-30c7-13 22-16 29-7 5 7 2 15-2 21 17-8 30 3 28 15-1 7-6 10-11 11 16 9 20 30 11 44-9 16-30 16-40 6-7-8-3-17 4-17 5 0 7 6 3 8m7-36c7-9 17-9 22-4m-7 15c9 9 1 23-8 16m-58-17c-7-2-13-11-8-17m17 35c-4 17 14 13 16 24m15-13c-9 1-14 8-12 16"/>
+</defs>
+<g class="primary"><g transform="rotate(41 128 128)">
+<path d="M116 135h24l1 138q0 14-13 15-13-1-13-15v-9H84v-26h17v11h14v-18H97v-26h19Z" fill="url(#K-gold)" stroke="#31242a" stroke-width="5" stroke-linejoin="round"/>
+<path d="M115 208H99v21h18m-3 22h-15v-11H86v22h31m2-126-1 128m5-117-1 120m15-123 2 126q0 8-7 14" fill="none" stroke="url(#K-edge)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M117 231H97v-7h16v-13h6v14l-2 6Zm-1 26H89l-3 6h32Zm13-105h5l1 120-4 3Z" fill="#473020" opacity=".47"/>
+<path d="M115 275q12-5 25-1v5l-5 7-9 2-8-5Z" fill="url(#K-gold)" stroke="#634734" stroke-width="2"/><path d="M117 276q9-3 18-1m-34-63h9m2 42-3 1" stroke="#fff5cc" stroke-width="2" stroke-linecap="round" fill="none"/>
+<use href="#K-tracery" fill="none" stroke="#302225" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#K-tracery" fill="none" stroke="url(#K-wire)" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#K-tracery" fill="none" stroke="#fff0ac" stroke-width="1.55" transform="translate(-1 -2.8)" opacity=".76" stroke-linecap="round"/>
+<path d="M111 103c9-3 23-3 34 0l6 8-5 10-8 3h-21l-10-5-3-9Z" fill="url(#K-gold)" stroke="#513529" stroke-width="3"/>
+<path d="M105 115q24-9 46 0l-1 9q-20-6-44 0Zm5 16q18-6 37 0l-2 8q-17-5-34 0Z" fill="url(#K-wire)" stroke="#583927" stroke-width="2.5"/>
+<path d="M108 116q21-6 40 0m-35 16q15-4 29 0" fill="none" stroke="#ffedab" stroke-width="2"/>
+<path d="m126 104 5 4-4 5-5-4Zm-16 19 4 2-3 4-4-2Zm29-1 4 1-1 5-4-2Z" fill="#ffe5a4"/>
+<circle cx="129" cy="53" r="34" fill="url(#K-gold)" stroke="#4c3428" stroke-width="4"/><circle cx="129" cy="53" r="30.5" fill="#62372f" stroke="url(#K-edge)" stroke-width="2"/><circle cx="129" cy="53" r="27" fill="#171d41"/>
+<path d="m126 19 4-3 5 4-5 5Zm34 31 5 3-4 5-4-4Zm-33 32 4-3 4 5-5 4Zm-29-32 4 3-2 5-5-4Z" fill="#ffe6a0"/>
+</g></g>
+<g class="secondary"><g transform="rotate(41 128 128)">
+<circle cx="129" cy="53" r="25" fill="url(#K-blue)" stroke="#8be5ff" stroke-width="1.2"/>
+<path d="m129 29 12 4 8 9 4 13-6 12-10 8-13 2-13-8-6-11v-9l6-10Zm0 8 11 6 3 13-6 10-12 3-10-7-3-11 6-10Z" fill="url(#K-glass)" fill-rule="evenodd"/>
+<path d="m129 29-11 12-6 10-7-2 6-10Zm0 0 12 4 8 9-9 1-11-6Zm18 13 6 13-10 1-3-13Zm-10 24 10 1-10 8-13 2 1-8Zm-22-4 10 7-1 8-13-8Zm-10-13 7 2 3 11-4 7-6-11Z" fill="#71d4ff" opacity=".47"/>
+<path d="m129 37 11 6 3 13-6 10-12 3-10-7-3-11 6-10Z" fill="url(#K-glass)"/>
+<path d="m111 42 12-8 6 2-11 6-5 9Z" fill="#e0fdff"/><path d="m145 63 3-6v7l-8 7-8 2Z" fill="#7de8ff"/>
+</g></g>
+<g class="tertiary"><path d="m165 9 2 8 7 2-7 2-2 8-2-8-8-2 8-2Zm72 87 1.5 6.5 6.5 1.5-6.5 1.6-1.5 6.4-1.6-6.4-6.4-1.6 6.4-1.5Z" fill="#f5fdff"/><path d="m177 55 4-11 5 9 10 4-10 4-3 9-3-10-9-2Z" fill="#dcfbff" opacity=".94"/><path d="m84 187 26-31m-8 8 14-16" stroke="#fff4cc" stroke-width="1.6" stroke-linecap="round" opacity=".86"/></g>
+</svg>

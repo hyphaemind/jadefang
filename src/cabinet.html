@@ -42,18 +42,18 @@
     <section class="machine" aria-label="Reels"><div class="window"><div id="grid" aria-label="Five reels, four horizontal lines"></div></div><i></i><i></i><i></i><i></i></section>
     <canvas id="magic" aria-hidden="true"></canvas><div id="seal" aria-hidden="true"><small></small><strong></strong><b></b></div>
   </section>
-  <div class="readout" role="status" aria-live="polite" aria-atomic="true"><strong id="verdict"></strong><small id="detail"></small></div>
-  <div class="dock">
+  <div class="dock" role="group" aria-label="Game controls">
+    <div class="tools">
     <button id="rules" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5q4-2 8 1 4-3 8-1v14q-4-2-8 1-4-3-8-1zM12 6v14"/></svg></button>
+    <button id="sound" title="Sound" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h4l5-4v14l-5-4H5z"/><path class="on" d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button id="speed" title="Fast animation" aria-label="Fast animation" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+  </div>
+    <div class="readout" role="status" aria-live="polite" aria-atomic="true"><strong id="verdict"></strong><small id="detail"></small></div>
     <div class="value" id="wallet"><small id="balanceName">Balance</small><b id="balance"></b></div>
     <div id="amountBox"><div class="value amount-value"><small id="amountName">Play<span> amount</span></small><b id="cost"></b><button id="level" aria-haspopup="dialog" aria-controls="picker" aria-label="Play amount"></button></div><div class="steps"><button id="higher" aria-label="Increase play amount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button id="lower" aria-label="Decrease play amount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></div>
     <button class="value" id="receipt" aria-haspopup="dialog" aria-controls="book" title="Round details" aria-labelledby="winLabel win"><small id="winLabel">Win</small> <b id="win"></b></button>
     <div class="value" id="remaining"><small>Free</small><b id="spins"></b></div>
-    <button id="spin" class="gold"><span>Spin</span></button>
-  </div>
-  <div class="tools">
-    <button id="sound" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
-    <button id="speed" aria-label="Fast animation" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l9 6-9 6zM12 6l9 6-9 6z"/></svg></button>
+    <button id="spin" class="gold"><span>Spin</span><svg class="spin-icon" viewBox="0 0 80 80" aria-hidden="true"><path fill="currentColor" d="M7 38C8 13 37-2 58 12L63 5L68 29L44 26L51 20Q26 10 7 38ZM73 42C72 67 43 82 22 68L17 75L12 51L36 54L29 60Q54 70 73 42Z"/></svg></button>
   </div>
   <span id="sessionInfo" hidden></span>
 </main>

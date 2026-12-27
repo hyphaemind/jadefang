@@ -27,6 +27,8 @@ Alternatively, set `EDGE` to an absolute Chrome or Edge executable path instead 
 | [`docs/MATH-0.7.0.md`](MATH-0.7.0.md) | Unreleased study of higher maximums. Not used by any build. |
 | `operator/` | [Operator images and reproduction notes](MEDIA.md). |
 
+`test-hd.cjs` exercises live control hit targets, the cell bitmap layers, reduced motion, strip trails and the first fire canvas on a high-density viewport. The `responsive-design` and `motion` guides from Modern Web Guidance informed the dock breakpoints and the use of transform and opacity for moving layers. The SVG backgrounds and symbols also work without the bitmap animation cache.
+
 Tap the play amount to open the level grid, or use the adjacent arrows to move one level at a time. Neither action starts a round. Escape cancels the picker. Where enabled, the Space shortcut starts a round only on Spin or the page background. Focused controls keep their own keyboard actions. The previous result and receipt retain the original cost. Amount controls are locked during playback and absent from read-only replay. The return, maximum and demo notice are on page five of Game rules, not on the entrance screen.
 
 The default demo samples with replacement from 4,096 recordings using its own calibrated weights. Both the RTP and maximum in the help panel describe the loaded build. The public subset reaches **117.8×**, not the full table's **1,164.2×**. Its vault records contain only 6× and 15× gifts. Reloading resets the virtual balance. Add `?hunt=2` (zero), `?hunt=8` (0.9×), `?hunt=65` (24× single spin), `?hunt=66` (line and fire), `?hunt=46` (free spins), `?hunt=930` (vault) or `?hunt=2774` (demo peak) to force the first recording only. This is not server replay.

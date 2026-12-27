@@ -20,7 +20,7 @@
   if(replay)$('loading').textContent='Loading replay…';
   const pools=Object.fromEntries(Object.entries(config.rules.weights).map(([mode,weights])=>[mode,Object.entries(weights).map(([key,n])=>key.repeat(n)).join('')]));
   for(let c=0;c<5;c++){const col=document.createElement('div');col.className='reel';col.style.setProperty('--i',c);for(let row=0;row<4;row++){const cell=document.createElement('div');cell.className='cell';col.append(cell);}reels.push(col);$('grid').append(col);}
-  function renderCol(c,b){[...reels[c].children].forEach((cell,r)=>{const k=b[r][c];cell.dataset.relic=k;cell.innerHTML=glyph(k);});}
+  function renderCol(c,b){[...reels[c].children].forEach((cell,r)=>{const k=b[r][c];cell.dataset.relic=k;cell.innerHTML=glyph(k);Relics.apply(cell.firstElementChild,k);});}
   const tiers=config.rules.multipliers.map(n=>{
     const tag=document.createElement('span');tag.textContent=n+'×';$('tiers').append(tag);return tag;
   });
@@ -110,6 +110,7 @@
     const multiple=fast?2.6:1;
     LairAudio.play('launch');
     Stage.rolling(true);
+    $('grid').classList.add('rolling');
     await Promise.all(reels.map(async(col,c)=>{
       if(!Stage.quiet()&&!document.hidden){
         await wait(c*45/multiple);
@@ -117,9 +118,11 @@
           const step=col.children[1].offsetTop-col.children[0].offsetTop, old=[...col.children].map(e=>e.dataset.relic), mid=Array.from({length:9+c},draw);
           const ids=[...board.map(row=>row[c]),...mid,...old], distance=(ids.length-board.length)*step;
           const shell=document.createElement('div'),film=document.createElement('div');shell.className='strip-shell';shell.setAttribute('aria-hidden','true');film.className='film';shell.append(film);
-          film.innerHTML=ids.map(k=>`<div class="film-cell" style="height:${step}px">${glyph(k)}</div>`).join('');col.classList.remove('lock');col.append(shell);
+          film.innerHTML=ids.map(k=>`<div class="film-cell" style="height:${step}px">${glyph(k)}</div>`).join('');
+          ids.forEach((k,i)=>Relics.apply(film.children[i].firstElementChild,k,i>=board.length&&i<ids.length-old.length?'trail':'face'));
+          col.classList.remove('lock');col.append(shell);
           const move=y=>`translate3d(0,${y}px,0)`;
-          const a=film.animate([{transform:move(-distance),offset:0},{transform:move(-distance-10),offset:.09,easing:'cubic-bezier(.4,0,.76,.56)'},{transform:move(-step*2.9),offset:.66,easing:'cubic-bezier(.12,.6,.32,1)'},{transform:move(7),offset:.91,easing:'cubic-bezier(.22,.9,.36,1)'},{transform:move(-1.5),offset:.96},{transform:move(0)}],{duration:(610+c*105)/multiple,fill:'both'});
+          const a=film.animate([{transform:move(-distance),offset:0},{transform:move(-distance-step*.08),offset:.09,easing:'cubic-bezier(.4,0,.76,.56)'},{transform:move(-step*2.9),offset:.66,easing:'cubic-bezier(.12,.6,.32,1)'},{transform:move(step*.071),offset:.89,easing:'cubic-bezier(.22,.9,.36,1)'},{transform:move(-step*.017),offset:.955},{transform:move(0)}],{duration:(610+c*105)/multiple,fill:'both'});
           Stage.addFilm(a);
           await a.finished.catch(()=>{});shell.remove();
         }
@@ -128,6 +131,7 @@
       Stage.watchReel?.(col,c);
       if(!Stage.quiet()&&!document.hidden)LairAudio.play('stop',c);
     }));
+    $('grid').classList.remove('rolling');
     Stage.rolling(false);
     highlight(res);
     Stage.focusBoard?.(document.querySelectorAll('.cell.hit,.cell.flame'));
@@ -233,7 +237,7 @@
   function enter(){
     LairAudio.unlock();LairAudio.play('tap');
     guide.close();main.hidden=false;document.body.classList.remove('opening');
-    paint(idle);accepted=client.amount;restore();update();
+    paint(idle);Relics.refresh();accepted=client.amount;restore();update();
     say('Break three scales',`${config.rules.huntSpins} free spins on a sword line`);
     dial.focus({preventScroll:true});
     if(pending)spin();
