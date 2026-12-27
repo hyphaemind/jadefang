@@ -30,15 +30,75 @@ jobs:
           git -C "$MATH_SDK_DIR" checkout --detach FETCH_HEAD
           python -m pip install -r requirements-math.txt
           npm ci --ignore-scripts
-      - name: Reconcile the recordings and build both clients
+      - name: Reconcile recorded outcomes and test the adapters
         run: |
           python -m unittest discover -s games/giltmaw/tests
           python games/giltmaw/math/stage_fixtures.py --check
           npm test
-          cp index.html "$RUNNER_TEMP/recorded.html"
-          python build.py
+      - name: Verify the packaged WebGL clients
+        run: |
+          unzip -qo packages/0.6.0/Jadefang-engine-0.6.0.zip index.html -d dist/engine
+          echo "2b8d1d5b7853aa6dcdb316771956f3cde3fbe9871b0d10bcfd8acc92c48de5a6  index.html" | sha256sum -c -
+          echo "b53d1b693568007280d5471febabcf757b71251bf360da0e71a7a580914c3ca4  dist/engine/index.html" | sha256sum -c -
           python check_packages.py
-          node test-browser.cjs "file://$RUNNER_TEMP/recorded.html"
+          python - <<'PY'
+          import base64, gzip, json
+          from pathlib import Path
+          demo = Path('index.html').read_bytes()
+          engine = Path('dist/engine/index.html').read_bytes()
+          deck = demo.split(b'application/octet-stream">')[1].split(b'<')[0]
+          assert json.loads(gzip.decompress(base64.b64decode(deck))) == json.loads(Path('games/giltmaw/frontend/src/fixtures/books.json').read_bytes())['books']
+          assert b'/wallet/' not in demo and b'/wallet/' in engine and b'id="records"' not in engine
+          PY
+          node - <<'JS'
+          const {chromium}=require('playwright-core');
+          const assert=require('node:assert/strict');
+          const {pathToFileURL}=require('node:url');
+          const target=pathToFileURL('index.html').href;
+          (async()=>{
+            const browser=await chromium.launch({executablePath:process.env.EDGE,args:['--enable-unsafe-swiftshader']});
+            try {
+              for (const [width,height,id,win] of [[1366,768,930,'102.90'],[390,844,66,'2.80'],[400,225,2,'0.00'],[844,390,8,'0.90']]) {
+                const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+                const errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                p.on('request',r=>{if(!r.isNavigationRequest() && /^https?:/.test(r.url())) errors.push(new URL(r.url()).pathname)});
+                await p.goto(`${target}?hunt=${id}`);
+                await p.waitForSelector('#enter:enabled');
+                assert.equal(await p.locator('canvas[data-stage="webgl"]').count(),1);
+                if(id===930){
+                  await p.click('#info');
+                  for(const page of ['1','2','3']) {
+                    assert.equal(await p.getAttribute('dialog','data-page'),page);
+                    await p.click('#next');
+                  }
+                }
+                await p.click('#enter');
+                await p.waitForSelector('#spin:enabled');
+                await p.click('#spin');
+                await p.waitForSelector('#receipt:enabled',{timeout:90000});
+                assert.equal(await p.innerText('#win'),win);
+                if(id===930){
+                  assert.equal(await p.innerText('#balance'),'1,101.90');
+                  await p.click('#receipt');
+                  assert.equal(await p.locator('.jump').count(),9);
+                  await p.locator('.jump').nth(6).click();
+                  assert.match(await p.innerText('dialog'),/75\.70/);
+                }
+                assert.deepEqual(errors,[]);
+                console.log(width,height,id,win,'OK');
+                await p.close();
+              }
+            } finally {await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Run the original renderer regression suite in isolation
+        run: |
+          mkdir -p "$RUNNER_TEMP/reference"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/reference"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/reference/node_modules"
+          cd "$RUNNER_TEMP/reference"
+          python build.py
           npm run test:browser
       - name: Recreate the full package and check against the release report
         run: |
